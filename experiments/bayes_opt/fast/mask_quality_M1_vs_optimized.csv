@@ -1,0 +1,5 @@
+version,class,n,coverage_mean,coverage_median,solidity_mean,comps_right_mean,comps_left_mean,empty_n,low_coverage(<25%)_n,high_coverage(>60%)_n,missing_lung_n,lr_imbalance(ratio>2.5)_n,fragmented(>2 comps/lung)_n,touches_border_n,any_flag_n
+M1,NORMAL,1480,42.165,41.607,0.9508,1.025,1.008,0,3,11,0,0,2,78,87
+M1,PNEUMONIA,3787,39.755,40.08,0.9139,1.068,1.145,0,141,24,3,61,131,519,746
+optimized,NORMAL,1480,55.23,54.911,0.9964,1.0,1.0,0,0,341,0,0,0,455,577
+optimized,PNEUMONIA,3787,55.361,55.908,0.9961,1.0,1.0,0,3,1147,1,4,0,2381,2496

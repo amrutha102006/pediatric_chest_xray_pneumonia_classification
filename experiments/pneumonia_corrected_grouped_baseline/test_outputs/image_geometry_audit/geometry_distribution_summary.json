@@ -1,0 +1,77 @@
+{
+    "train_NORMAL": {
+        "split": "train",
+        "class": "NORMAL",
+        "count": 1065,
+        "mean_area": 2393341.9953051643,
+        "median_area": 2182752.0,
+        "std_area": 979292.793761886,
+        "mean_aspect_ratio": 1.225781667727451,
+        "median_aspect_ratio": 1.2209688122096882,
+        "std_aspect_ratio": 0.12944165138240102
+    },
+    "train_PNEUMONIA": {
+        "split": "train",
+        "class": "PNEUMONIA",
+        "count": 2912,
+        "mean_area": 1064850.6219093406,
+        "median_area": 905920.0,
+        "std_area": 628156.8696917832,
+        "mean_aspect_ratio": 1.5156782806404143,
+        "median_aspect_ratio": 1.4901960784313726,
+        "std_aspect_ratio": 0.24983914988557576
+    },
+    "val_NORMAL": {
+        "split": "val",
+        "class": "NORMAL",
+        "count": 181,
+        "mean_area": 2448734.574585635,
+        "median_area": 2069256.0,
+        "std_area": 1197430.8135196934,
+        "mean_aspect_ratio": 1.2147489650128334,
+        "median_aspect_ratio": 1.2163650668764752,
+        "std_aspect_ratio": 0.12411862111205922
+    },
+    "val_PNEUMONIA": {
+        "split": "val",
+        "class": "PNEUMONIA",
+        "count": 485,
+        "mean_area": 1055305.7670103093,
+        "median_area": 902400.0,
+        "std_area": 622673.1678715731,
+        "mean_aspect_ratio": 1.5204133124453514,
+        "median_aspect_ratio": 1.4948453608247423,
+        "std_aspect_ratio": 0.25217998766340965
+    },
+    "test_NORMAL": {
+        "split": "test",
+        "class": "NORMAL",
+        "count": 234,
+        "mean_area": 2608497.393162393,
+        "median_area": 2327083.0,
+        "std_area": 1328415.6803052102,
+        "mean_aspect_ratio": 1.3680920437801325,
+        "median_aspect_ratio": 1.3530994271137573,
+        "std_aspect_ratio": 0.2089778518910034
+    },
+    "test_PNEUMONIA": {
+        "split": "test",
+        "class": "PNEUMONIA",
+        "count": 390,
+        "mean_area": 906918.7897435897,
+        "median_area": 793280.0,
+        "std_area": 402641.75581536384,
+        "mean_aspect_ratio": 1.5273490570207964,
+        "median_aspect_ratio": 1.5062509767151118,
+        "std_aspect_ratio": 0.2191279281011658
+    },
+    "train_class_size_comparison": {
+        "normal_to_pneumonia_median_area_ratio": 2.4094312963617095
+    },
+    "val_class_size_comparison": {
+        "normal_to_pneumonia_median_area_ratio": 2.2930585106382977
+    },
+    "test_class_size_comparison": {
+        "normal_to_pneumonia_median_area_ratio": 2.933495108914885
+    }
+}

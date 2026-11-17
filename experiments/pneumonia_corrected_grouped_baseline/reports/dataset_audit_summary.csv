@@ -1,0 +1,9 @@
+metric,value
+Original training pool,5216
+Original test set,624
+Training records removed for candidate overlap,551
+Training pool after candidate filtering,4665
+Duplicate hash groups in filtered training pool,20
+Duplicate records removed,22
+Final deduplicated training pool,4643
+Original test records retained,624

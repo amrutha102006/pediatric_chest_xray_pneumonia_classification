@@ -1,0 +1,40 @@
+{
+    "experiment": "U-Net ResNet50 pretrained segmentation pilot",
+    "run_date": "2026-11-15T17:07:02",
+    "model": "UNet_ResNet50_default",
+    "checkpoint": "C:\\Users\\Amrutha\\.torchxrayvision\\models_data\\baseline_models_cxas_UNet_ResNet50_default_repack.pth",
+    "checkpoint_size_bytes": 293894593,
+    "input_resolution": [
+        512,
+        512
+    ],
+    "preprocessing": "Aspect-preserving letterbox",
+    "intensity_normalization": "TorchXRayVision normalization to [-1024, 1024]",
+    "right_lung_channel": 135,
+    "left_lung_channel": 136,
+    "threshold": 0.5,
+    "morphology_applied": false,
+    "pilot_size": 100,
+    "class_counts": {
+        "NORMAL": 50,
+        "PNEUMONIA": 50
+    },
+    "raw_mask_audit": "D:\\pneumonia_corrected_baseline-20261114T214313Z-1-001\\pneumonia_corrected_baseline\\experiments\\baseline_2_unet\\results\\audit\\pilot_raw_mask_audit.csv",
+    "pilot_output_directory": "D:\\pneumonia_corrected_baseline-20261114T214313Z-1-001\\pneumonia_corrected_baseline\\experiments\\baseline_2_unet\\results\\pilot",
+    "audit_summary": {
+        "NORMAL": {
+            "right_coverage_pct": 21.479,
+            "left_coverage_pct": 19.097,
+            "combined_coverage_pct": 40.574,
+            "overlap_pct": 0.001
+        },
+        "PNEUMONIA": {
+            "right_coverage_pct": 22.168,
+            "left_coverage_pct": 19.238,
+            "combined_coverage_pct": 41.387,
+            "overlap_pct": 0.02
+        }
+    },
+    "empty_masks": 0,
+    "boundary_touching_cases": 7
+}

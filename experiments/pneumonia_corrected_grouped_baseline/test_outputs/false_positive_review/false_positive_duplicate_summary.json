@@ -1,0 +1,55 @@
+{
+    "analysis": "Exact SHA256 duplicate audit of false positives",
+    "threshold": 0.5,
+    "total_false_positive_records": 120,
+    "unique_sha256_hashes": 117,
+    "exact_duplicate_groups": 3,
+    "records_in_duplicate_groups": 6,
+    "excess_duplicate_records": 3,
+    "unique_image_contents": 117,
+    "duplicate_details": [
+        {
+            "sha256": "d33d41ad42d62152689b5e5939ee03a94fd827c707e47fb451364c1a32adce72",
+            "filenames": [
+                "NORMAL2-IM-0246-0001-0001.jpeg",
+                "NORMAL2-IM-0246-0001-0002.jpeg"
+            ],
+            "candidate_ids": [
+                "IM-0246"
+            ],
+            "probabilities": [
+                0.9859753251075745,
+                0.9859753251075745
+            ]
+        },
+        {
+            "sha256": "409f0f6c0f8a5b8ed4e0645633b07812aff5991aaee75bbe48044711a55c7c2c",
+            "filenames": [
+                "NORMAL2-IM-0173-0001-0002.jpeg",
+                "NORMAL2-IM-0173-0001-0001.jpeg"
+            ],
+            "candidate_ids": [
+                "IM-0173"
+            ],
+            "probabilities": [
+                0.9334555864334106,
+                0.9334555864334106
+            ]
+        },
+        {
+            "sha256": "fae2085830a4c703c36348b3ccc2a5ddfd741c86f12dbef48d4a8a31726ae773",
+            "filenames": [
+                "NORMAL2-IM-0096-0001.jpeg",
+                "NORMAL2-IM-0095-0001.jpeg"
+            ],
+            "candidate_ids": [
+                "IM-0096",
+                "IM-0095"
+            ],
+            "probabilities": [
+                0.8819898366928101,
+                0.8819898366928101
+            ]
+        }
+    ]
+}

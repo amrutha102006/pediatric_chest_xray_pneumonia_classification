@@ -1,0 +1,44 @@
+{
+  "images": 6,
+  "packages_tested": 60,
+  "decisions_correct": 60,
+  "clean_accepted": 6,
+  "attacks_rejected": 54,
+  "attacks_total": 54,
+  "mean_psnr_db": 51.156666666666666,
+  "mean_protect_ms": 286.96666666666664,
+  "mean_gate_ms_clean": 313.78333333333336,
+  "mean_size_overhead_pct": 53.219665419552456,
+  "reason_codes": {
+    "clean": [
+      "OK"
+    ],
+    "ciphertext_bitflip": [
+      "SIGNATURE_INVALID"
+    ],
+    "header_edit": [
+      "SIGNATURE_INVALID"
+    ],
+    "ciphertext_edit_resigned": [
+      "DECRYPTION_FAILED_TAMPERED"
+    ],
+    "pixel_edit_insider": [
+      "TAMPERING_DETECTED"
+    ],
+    "copy_move_insider": [
+      "TAMPERING_DETECTED"
+    ],
+    "watermark_stripped_jpeg": [
+      "WATERMARK_MISSING_OR_INVALID"
+    ],
+    "unwatermarked_original": [
+      "WATERMARK_MISSING_OR_INVALID"
+    ],
+    "replay": [
+      "REPLAY_DETECTED"
+    ],
+    "unknown_sender": [
+      "UNKNOWN_SENDER"
+    ]
+  }
+}

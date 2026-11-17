@@ -1,0 +1,15 @@
+{
+    "test_images": 624,
+    "accuracy": 0.8044871794871795,
+    "balanced_accuracy": 0.7410256410256411,
+    "precision_pneumonia": 0.7637795275590551,
+    "sensitivity_recall": 0.9948717948717949,
+    "specificity": 0.48717948717948717,
+    "f1_pneumonia": 0.8641425389755011,
+    "mcc": 0.5998913830548667,
+    "roc_auc": 0.9499561691869384,
+    "tn": 114,
+    "fp": 120,
+    "fn": 2,
+    "tp": 388
+}

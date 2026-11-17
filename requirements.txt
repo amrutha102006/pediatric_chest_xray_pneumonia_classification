@@ -1,0 +1,40 @@
+# ==============================================================================
+# Pneumonia Screening System: Dependencies
+# Multimodal Clinical Research Workstation (CN Security + DIP + DL + COMA)
+# Python >= 3.10 recommended
+# ==============================================================================
+
+# Core Scientific & Array Computation
+numpy>=1.26.0
+scipy>=1.12.0
+pandas>=2.2.0
+
+# Computer Vision & Image Processing (DIP)
+pillow>=10.0.0
+opencv-python>=4.9.0
+scikit-image>=0.22.0
+imageio>=2.34.0
+
+# Deep Learning (PyTorch & TorchXRayVision)
+# Note: For CUDA support, install torch/torchvision from https://download.pytorch.org/whl/cu118 or cu121
+torch>=2.2.0
+torchvision>=0.17.0
+torchxrayvision>=1.2.0
+
+# Computer Networks (CN) Security & Cryptography
+cryptography>=42.0.0
+
+# Modern Clinical UI (Workstation)
+customtkinter>=5.2.0
+darkdetect>=0.8.0
+
+# Utilities, Manifest Parsing & Metrics
+tabulate>=0.9.0
+tqdm>=4.66.0
+pyyaml>=6.0.1
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
+
+# Optional: Jupyter Notebook Execution & Development
+ipykernel>=6.29.0
+jupyterlab>=4.1.0

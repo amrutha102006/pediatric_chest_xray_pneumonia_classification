@@ -1,0 +1,33 @@
+{
+    "experiment": "Baseline 2 - Pediatric chest X-ray lung segmentation",
+    "model": "UNet_ResNet50_default",
+    "checkpoint": "C:\\Users\\Amrutha\\.torchxrayvision\\models_data\\baseline_models_cxas_UNet_ResNet50_default_repack.pth",
+    "right_lung_channel": 135,
+    "left_lung_channel": 136,
+    "input_resolution": 512,
+    "preprocessing": "Aspect-preserving letterbox",
+    "threshold": 0.5,
+    "morphology": {
+        "selected": "M1",
+        "operations": [
+            "Binary hole filling",
+            "Connected component filtering"
+        ],
+        "component_filter_threshold": "max(16 pixels, 0.5% of largest component)",
+        "left_right_processed_separately": true,
+        "raw_masks_preserved": true
+    },
+    "pilot": {
+        "images": 100,
+        "normal": 50,
+        "pneumonia": 50,
+        "mean_components_M0_right": 1.11,
+        "mean_components_M1_right": 1.03,
+        "mean_components_M0_left": 1.28,
+        "mean_components_M1_left": 1.02,
+        "M1_internal_holes": 0,
+        "M2_selected": false
+    },
+    "decision_date": "2026-11-15T17:37:28",
+    "status": "Provisional configuration selected after 100-image pilot"
+}

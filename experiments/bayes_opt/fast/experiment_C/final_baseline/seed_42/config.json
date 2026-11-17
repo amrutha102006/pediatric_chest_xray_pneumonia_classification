@@ -1,0 +1,25 @@
+{
+  "params": {
+    "geometry": "letterbox",
+    "lr": 0.0001,
+    "weight_decay": 0.0001,
+    "batch_size": 8,
+    "label_smoothing": 0.0,
+    "class_weight_power": 1.0,
+    "rotation_deg": 0.0,
+    "scale_min": 1.0,
+    "intensity_jitter": 0.0,
+    "dropout": 0.0,
+    "freeze": "none",
+    "min_component_frac": 0.005,
+    "close_radius": 0,
+    "convex_hull": false,
+    "dilate_px": 0,
+    "outside_alpha": 0.0,
+    "outside_fill": "zero",
+    "hflip": false,
+    "cosine": false
+  },
+  "seed": 42,
+  "epochs": 10
+}

@@ -1,0 +1,13 @@
+{
+    "experiment": "letterbox_resnet50",
+    "best_epoch": 7,
+    "validation_mcc": 0.9734993665465408,
+    "test_accuracy": 0.8349358974358975,
+    "test_balanced_accuracy": 0.7807692307692308,
+    "test_precision": 0.7922606924643585,
+    "test_sensitivity": 0.9974358974358974,
+    "test_specificity": 0.5641025641025641,
+    "test_f1": 0.8830874006810443,
+    "test_mcc": 0.6638243417411372,
+    "test_roc_auc": 0.9567499452114837
+}

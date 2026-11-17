@@ -1,0 +1,25 @@
+{
+  "params": {
+    "lr": 0.0003154640526081523,
+    "weight_decay": 7.524975429714846e-06,
+    "batch_size": 32,
+    "label_smoothing": 0.11324743868688139,
+    "class_weight_power": 0.6402424641905352,
+    "dropout": 0.12837725442271286,
+    "freeze": "none",
+    "cosine": true,
+    "rotation_deg": 1.4321820625148103,
+    "scale_min": 0.9954050265654668,
+    "intensity_jitter": 0.24388833251730144,
+    "hflip": false,
+    "geometry": "letterbox",
+    "min_component_frac": 0.004049699188727167,
+    "close_radius": 2,
+    "convex_hull": true,
+    "dilate_px": 14,
+    "outside_alpha": 0.4459568630092305,
+    "outside_fill": "lung_mean"
+  },
+  "seed": 42,
+  "epochs": 10
+}

@@ -1,0 +1,5 @@
+subgroup,n,errors,accuracy,mean_probability
+IM,69,19,0.7246,0.3054
+NORMAL2,165,70,0.5758,0.448
+bacteria,242,1,0.9959,0.9947
+virus,148,0,1.0,0.9975

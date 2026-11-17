@@ -1,0 +1,19 @@
+{
+  "params": {
+    "geometry": "resize",
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "batch_size": 16,
+    "label_smoothing": 0.0,
+    "class_weight_power": 1.0,
+    "rotation_deg": 0.0,
+    "scale_min": 1.0,
+    "intensity_jitter": 0.0,
+    "dropout": 0.0,
+    "freeze": "none",
+    "hflip": true,
+    "cosine": false
+  },
+  "seed": 42,
+  "epochs": 10
+}

@@ -1,0 +1,100 @@
+# ==============================================================================
+# Pneumonia Screening System: .gitignore
+# Excludes medical datasets, large binary weights, pipeline cache, and virtualenvs
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Medical Datasets (Prevent medical image leakage / HIPAA / Git bloat)
+# ------------------------------------------------------------------------------
+data/
+data/**
+*.tar.gz
+*.tar
+*.zip
+
+# ------------------------------------------------------------------------------
+# 2. Deep Learning Model Checkpoints (> 100 MB GitHub limit)
+# (Download separately from research release drive or reproduce via training scripts)
+# ------------------------------------------------------------------------------
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.bin
+*.h5
+
+# ------------------------------------------------------------------------------
+# 3. Generated Segmentation Results & Array Caches (> 2 GB total)
+# (Re-generable via python -m src.segmentation or baseline_2_unet scripts)
+# ------------------------------------------------------------------------------
+experiments/baseline_2_unet/results/
+experiments/**/results/*.png
+experiments/bayes_opt/cache512/
+*.npz
+
+# ------------------------------------------------------------------------------
+# 4. Runtime Inboxes, Quarantine & Demo Work Directories
+# ------------------------------------------------------------------------------
+coma_cn_deliverables/work/
+quarantine/
+dip_inbox/
+*.tmp.*
+*.rejected
+
+# ------------------------------------------------------------------------------
+# 5. Python Environment & Build Caches
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ------------------------------------------------------------------------------
+# 6. Jupyter Notebook & Testing Artifacts
+# ------------------------------------------------------------------------------
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ------------------------------------------------------------------------------
+# 7. Environment Variables & Secret Files
+# ------------------------------------------------------------------------------
+.env
+*.pem
+*.key
+*.cert
+
+# ------------------------------------------------------------------------------
+# 8. Operating System & Editor Metadata
+# ------------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates

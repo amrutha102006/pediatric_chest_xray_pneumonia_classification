@@ -1,0 +1,24 @@
+{
+  "experiment": "B",
+  "best_trial": 0,
+  "objective": 0.9909903843318135,
+  "val_mcc": 0.980998358359267,
+  "val_auc": 0.9992025972546563,
+  "best_epoch": 5,
+  "minutes": 5.520039129257202,
+  "params": {
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "batch_size": 16,
+    "label_smoothing": 0.0,
+    "class_weight_power": 1.0,
+    "dropout": 0.0,
+    "freeze": "none",
+    "cosine": false,
+    "rotation_deg": 0.0,
+    "scale_min": 1.0,
+    "intensity_jitter": 0.0,
+    "hflip": true,
+    "geometry": "resize"
+  }
+}

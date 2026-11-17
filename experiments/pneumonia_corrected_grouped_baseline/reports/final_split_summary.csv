@@ -1,0 +1,4 @@
+corrected_split,NORMAL,PNEUMONIA,total
+test,234,390,624
+train,1065,2912,3977
+val,181,485,666
