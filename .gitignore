@@ -98,3 +98,6 @@ desktop.ini
 *.user
 *.userosscache
 *.sln.docstates
+
+# Grad-CAM sample inputs (medical image copies - never commit)
+experiments/gradcam_proofs/sample_inputs/
