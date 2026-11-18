@@ -35,7 +35,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image, ImageOps
-from scipy import ndimage
 from torchvision import models, transforms
 
 # -----------------------------------------------------------------------------
@@ -59,6 +58,15 @@ DEFAULT_MODEL_C_PATH = (
     / "classifier"
     / "experiment_C_unet_M1"
     / "best_resnet50_M1.pth"
+)
+
+DEFAULT_M1_DIR = (
+    PROJECT_ROOT
+    / "experiments"
+    / "baseline_2_unet"
+    / "results"
+    / "full_dataset"
+    / "M1"
 )
 
 DEFAULT_SAMPLE_DIR = PROJECT_ROOT / "experiments" / "gradcam_proofs" / "sample_inputs"
@@ -202,50 +210,40 @@ def to_model_tensor(canvas: Image.Image, device: torch.device) -> torch.Tensor:
     return tf(canvas).unsqueeze(0).to(device)
 
 
-def generate_anatomical_lung_mask(pil_image: Image.Image) -> Image.Image:
-    """Generates an M1-style anatomical lung parenchyma mask.
+def build_m1_index(m1_dir: Path) -> Dict[str, Path]:
+    """Indexes precomputed real M1 masked images by filename stem and full name.
 
-    Isolates bilateral pulmonary fields and blacks out external thoracic
-    structures, diaphragm, neck, and border background artifacts.
+    Loads the already-generated real M1 masked images directly from the M1
+    results directory (experiments/baseline_2_unet/results/full_dataset/M1)
+    without running U-Net inference or fallback heuristic approximations.
     """
-    img_gray = pil_image.convert("L").resize((512, 512), resample=Image.Resampling.BILINEAR)
-    arr = np.asarray(img_gray, dtype=np.uint8)
+    if not m1_dir.exists():
+        raise FileNotFoundError(
+            f"Precomputed M1 directory not found at: {m1_dir}\n"
+            f"Expected location: experiments/baseline_2_unet/results/full_dataset/M1"
+        )
 
-    # Adaptive intensity thresholding targeting radiolucent pulmonary fields
-    p5, p95 = np.percentile(arr, [5, 95])
-    threshold = (p5 + p95) * 0.45
+    masked_dir = m1_dir / "masked_images"
+    search_root = masked_dir if masked_dir.exists() else m1_dir
 
-    # Preliminary threshold + binary hole filling
-    raw_mask = (arr < threshold) & (arr > p5 * 0.4)
-    filled_mask = ndimage.binary_fill_holes(raw_mask)
+    index: Dict[str, Path] = {}
+    valid_exts = {".png", ".jpeg", ".jpg"}
+    for p in search_root.rglob("*"):
+        if not p.is_file() or p.suffix.lower() not in valid_exts:
+            continue
+        parts = [part.lower() for part in p.parts]
+        if "combined" in parts or "left_lung" in parts or "right_lung" in parts:
+            continue
+        index[p.stem] = p
+        index[p.name] = p
+        index[p.stem.lower()] = p
+        index[p.name.lower()] = p
 
-    # Connected component labeling (extract 2 largest bilateral lung fields)
-    labeled, num_features = ndimage.label(filled_mask)
-    component_sizes = np.bincount(labeled.ravel())[1:]
-
-    if len(component_sizes) >= 2:
-        top_two = np.argsort(component_sizes)[-2:] + 1
-        lung_mask = np.isin(labeled, top_two)
-    elif len(component_sizes) == 1:
-        lung_mask = labeled == 1
-    else:
-        lung_mask = filled_mask
-
-    lung_mask = ndimage.binary_fill_holes(lung_mask)
-
-    # Resize binary mask to original image dimensions
-    orig_w, orig_h = pil_image.size
-    mask_full = Image.fromarray((lung_mask.astype(np.uint8) * 255)).resize(
-        (orig_w, orig_h), resample=Image.Resampling.NEAREST
-    )
-    mask_full_arr = np.asarray(mask_full) > 128
-
-    # Apply mask to original image: keep lungs, zero out background
-    orig_arr = np.asarray(pil_image.convert("RGB"))
-    masked_arr = np.zeros_like(orig_arr)
-    masked_arr[mask_full_arr] = orig_arr[mask_full_arr]
-
-    return Image.fromarray(masked_arr)
+    if not index:
+        raise FileNotFoundError(
+            f"No precomputed M1 masked images found under: {search_root}"
+        )
+    return index
 
 
 # -----------------------------------------------------------------------------
@@ -364,9 +362,9 @@ def generate_summary_readme(
     readme_path: Path,
     results_summary: List[Dict],
     colormap_name: str,
+    m1_dir: Path,
 ):
     """Programmatically writes a comprehensive README.md explaining the Grad-CAM
-
     ablation proofs for academic/clinical review.
     """
     total_images = len(results_summary)
@@ -396,6 +394,7 @@ def generate_summary_readme(
 **Analyzed Samples:** {total_images} images (NORMAL and PNEUMONIA cohorts)  
 **Model B Accuracy on Batch:** {model_b_correct}/{total_images} ({100*model_b_correct/total_images if total_images else 0:.1f}%)  
 **Model C Accuracy on Batch:** {model_c_correct}/{total_images} ({100*model_c_correct/total_images if total_images else 0:.1f}%)  
+**M1 Source:** Precomputed authentic M1 masked images loaded directly from `{m1_dir.name}` (no heuristics, no live U-Net inference required)  
 
 ---
 
@@ -410,7 +409,7 @@ To rigorously address this, our research established an **anatomical segmentatio
 
 This Grad-CAM ablation provides **visual, qualitative proof** comparing:
 1. **Model B (Unmasked Baseline):** Free to attend to any pixel in the radiograph.
-2. **Model C (U-Net Masked):** Structurally restricted to extract features exclusively from the lung fields.
+2. **Model C (U-Net Masked):** Structurally restricted to extract features exclusively from the lung fields, using authentic precomputed M1 masked images from `experiments/baseline_2_unet/results/full_dataset/M1/masked_images`.
 
 ---
 
@@ -420,7 +419,7 @@ This Grad-CAM ablation provides **visual, qualitative proof** comparing:
 | :--- | :--- | :--- | :--- |
 | **Architecture** | PyTorch ResNet-50 | PyTorch ResNet-50 | Identical capacity & receptive field |
 | **Preprocessing** | 224x224 Aspect-Preserving Letterbox | U-Net M1 Mask + 224x224 Letterbox | Background eliminated in Model C |
-| **Input Content** | Full chest radiograph with background | Pure bilateral lung parenchyma | Disallows extrathoracic feature learning |
+| **Input Content** | Full chest radiograph with background | Pure bilateral lung parenchyma (M1) | Disallows extrathoracic feature learning |
 | **Target Layer** | `layer4[-1]` (2048 x 7 x 7) | `layer4[-1]` (2048 x 7 x 7) | Deepest residual semantic representations |
 | **Attention Behavior** | Frequently disperses to clavicles/borders | Confined strictly to pulmonary tissue | Authentic pathology-driven decisions |
 | **Checkpoint Path** | `experiments/.../best_resnet50_letterbox.pth` | `experiments/.../best_resnet50_M1.pth` | Supervised weights fine-tuned on cohort |
@@ -437,15 +436,15 @@ Each figure saved in `visual_comparisons/` presents three synchronized subplots:
 │   Original Raw X-Ray    │ Model B (Letterbox Only)│  Model C (U-Net Masked) │
 │                         │                         │                         │
 │  Grayscale anatomical   │ Grad-CAM heatmap over   │ Grad-CAM heatmap over   │
-│  radiograph for visual  │ unmasked radiograph.    │ segmented radiograph.   │
+│  radiograph for visual  │ unmasked radiograph.    │ authentic M1 radiograph.│
 │  reference & baseline.  │ Shows potential shortcut│ Confined to pulmonary   │
 │                         │ focus on borders/bones. │ parenchyma fields.      │
 └─────────────────────────┴─────────────────────────┴─────────────────────────┘
 ```
 
 ### Visual Verification Criteria for Professor / Clinical Review:
-1. **Pneumonia Cases:** In Model C, the high-intensity Grad-CAM activations (red/yellow regions) align precisely with parenchymal opacities, consolidations, or interstitial infiltrates within the lung fields.
-2. **Normal Cases:** In Model C, activations remain diffuse or balanced across normal bilateral aerated lung fields, whereas Model B often fixates on the subdiaphragmatic boundary or image borders.
+1. **Pneumonia Cases:** In Model C, high-intensity Grad-CAM activations (red/yellow regions) align precisely with parenchymal opacities, consolidations, or interstitial infiltrates within the lung fields.
+2. **Normal Cases:** In Model C, activations remain diffuse or balanced across normal bilateral aerated lung fields, whereas Model B often fixates on subdiaphragmatic boundaries or image borders (sometimes triggering false positive pneumonia calls).
 3. **Artifact Suppression:** Extrathoracic areas (shoulders, abdomen, black letterbox borders) exhibit zero activation in Model C, confirming that the U-Net segmentation boundary acts as an impenetrable barrier against non-lung shortcuts.
 
 ---
@@ -461,7 +460,7 @@ Each figure saved in `visual_comparisons/` presents three synchronized subplots:
 ## 5. Script Reproduction
 To re-run the Grad-CAM generation pipeline:
 ```bash
-# Default run (Jet colormap)
+# Default run (Jet colormap, auto-loads precomputed M1 images)
 python generate_gradcam_proofs.py
 
 # Alternative colormap (Inferno) on GPU
@@ -478,6 +477,7 @@ python generate_gradcam_proofs.py --colormap inferno --device cuda
 def run_gradcam_ablation_pipeline(
     model_b_path: Path = DEFAULT_MODEL_B_PATH,
     model_c_path: Path = DEFAULT_MODEL_C_PATH,
+    m1_dir: Path = DEFAULT_M1_DIR,
     sample_dir: Path = DEFAULT_SAMPLE_DIR,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     test_dir: Path = DEFAULT_TEST_DIR,
@@ -508,8 +508,10 @@ def run_gradcam_ablation_pipeline(
     cam_c = GradCAM(model_c, model_c.layer4[-1])
     print("[*] Grad-CAM hooks successfully attached to model.layer4[-1]")
 
-    # 4. Prepare Sample Directory & Files
+    # 4. Prepare Sample Directory & Index Precomputed M1 Images
     samples = ensure_sample_inputs(sample_dir, test_dir)
+    print(f"[*] Indexing precomputed M1 masked images from: {m1_dir}")
+    m1_index = build_m1_index(m1_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     print(f"[*] Output directory ready: {output_dir}")
 
@@ -519,6 +521,7 @@ def run_gradcam_ablation_pipeline(
     print("\n[*] Processing sample images...")
     for idx, (img_path, true_label) in enumerate(samples, start=1):
         filename = img_path.name
+        stem = img_path.stem
         print(f"  [{idx:02d}/{len(samples):02d}] Processing {filename} (True: {true_label})...")
 
         # Load raw image
@@ -528,8 +531,20 @@ def run_gradcam_ablation_pipeline(
         canvas_b, bbox_b = letterbox_pil_image(raw_pil, size=224)
         tensor_b = to_model_tensor(canvas_b, device)
 
-        # Prep for Model C: Anatomically masked image (background blacked out)
-        masked_pil = generate_anatomical_lung_mask(raw_pil)
+        # Prep for Model C: Load precomputed authentic M1 masked image (background blacked out)
+        m1_path = (
+            m1_index.get(stem)
+            or m1_index.get(filename)
+            or m1_index.get(stem.lower())
+            or m1_index.get(filename.lower())
+        )
+        if m1_path is None or not m1_path.exists():
+            raise FileNotFoundError(
+                f"Could not find precomputed M1 masked image for sample '{filename}' "
+                f"(stem: '{stem}') in M1 directory: {m1_dir}"
+            )
+
+        masked_pil = Image.open(m1_path).convert("RGB")
         canvas_c, bbox_c = letterbox_pil_image(masked_pil, size=224)
         tensor_c = to_model_tensor(canvas_c, device)
 
@@ -617,7 +632,7 @@ def run_gradcam_ablation_pipeline(
 
     # 8. Generate Descriptive Summary README.md
     readme_path = output_dir.parent / "README.md"
-    generate_summary_readme(readme_path, results_summary, colormap_name)
+    generate_summary_readme(readme_path, results_summary, colormap_name, m1_dir)
 
     print("\n" + "=" * 78)
     print("   GRAD-CAM PROOFS GENERATION COMPLETED SUCCESSFULLY!   ")
@@ -644,6 +659,12 @@ def main():
         type=Path,
         default=DEFAULT_MODEL_C_PATH,
         help="Path to Model C checkpoint (U-Net M1 masked).",
+    )
+    parser.add_argument(
+        "--m1-dir",
+        type=Path,
+        default=DEFAULT_M1_DIR,
+        help="Directory containing precomputed M1 masked images (experiments/baseline_2_unet/results/full_dataset/M1).",
     )
     parser.add_argument(
         "--sample-dir",
@@ -682,6 +703,7 @@ def main():
     run_gradcam_ablation_pipeline(
         model_b_path=args.model_b,
         model_c_path=args.model_c,
+        m1_dir=args.m1_dir,
         sample_dir=args.sample_dir,
         output_dir=args.output_dir,
         colormap_name=args.colormap,
