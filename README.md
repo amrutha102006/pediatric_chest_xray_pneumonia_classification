@@ -5,7 +5,7 @@
 [![GUI-CustomTkinter](https://img.shields.io/badge/GUI-CustomTkinter-2A7F7A.svg)](https://github.com/TomSchimansky/CustomTkinter)
 [![Security-Ed25519+AES--GCM](https://img.shields.io/badge/Security-Ed25519%20%2B%20AES--256--GCM-1F4E79.svg)](https://cryptography.io/)
 
-A multi-disciplinary clinical research platform integrating **Computer Networks (CN) Security**, **Digital Image Processing (DIP)**, **Deep Learning (U-Net & ResNet50)**, and **Multi-Objective Optimization (COMA)** for trustworthy pediatric pneumonia screening from chest radiographs.
+A multi-disciplinary clinical research platform integrating **Computer Networks (CN) Security**, **Digital Image Processing (DIP)**, **Deep Learning (U-Net & ResNet50)**, and **Bayesian optimization (COMA)** for trustworthy pediatric pneumonia screening from chest radiographs.
 
 ---
 
