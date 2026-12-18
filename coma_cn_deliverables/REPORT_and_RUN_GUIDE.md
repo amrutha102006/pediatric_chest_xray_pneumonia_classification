@@ -1,4 +1,4 @@
-# COMA (Bayesian optimisation) + CN security module: results and run guide
+.# COMA (Bayesian optimisation) + CN security module: results and run guide
 
 Prepared 16 Nov 2026 from the handover folder `D:\pneumonia_mega_project_HANDOVER`.
 **Status labels:** *Executed* = actually run on your data; *Recorded* = taken from your notebook or saved files; *Pending (GPU)* = code is ready and tested, but the result does not exist yet.
