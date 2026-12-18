@@ -1,0 +1,17 @@
+# Index 0: Component Ablation [Track G] (Config, AttackDet_pct, CtxEsc_pct, MeanLat_ms)
+Full	100.0	100.0	92.209
+-Ed25519	75.0	100.0	80.047
+-AES-GCM	100.0	100.0	73.85
+-NonceDB	75.0	100.0	79.18
+-Watermark	75.0	100.0	1.686
+-SHA256	75.0	100.0	78.499
+-RiskEng	100.0	0.0	78.429
+-4Tier	100.0	0.0	82.171
+
+
+# Index 1: Mean R_fused across 4 Fusion Modes [Track D] (Stream, baseline, additive, multiplicative, hybrid)
+LAN	0.0	0.0	0.0	0.0
+WAN-35ms	0.0	0.0	0.0	0.0
+Prov+Drift	0.0	0.2771	0.2594	0.5358
+Burst-Flood	0.0	0.55	0.46	0.82
+Tamper	1.0	1.0	1.0	1.0

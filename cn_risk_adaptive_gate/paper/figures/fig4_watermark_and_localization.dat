@@ -1,0 +1,14 @@
+# Index 0: Block Size Sweep [Track C] (Block, Embed_ms, Verify_ms, IoU_16x16, PSNR)
+4x4	250.12	305.529	1.0	51.139
+8x8	62.777	77.352	1.0	51.142
+16x16	16.252	19.762	0.25	51.142
+32x32	6.855	7.819	0.0625	51.14
+
+
+# Index 1: Unaligned Tamper Localization [Track H] (Patch, Mean_IoU, Mean_Dice, Precision, Boundary_Err)
+16x16	0.5389	0.6926	0.5389	3.431
+32x32	0.6907	0.8148	0.6907	3.532
+64x64	0.8033	0.8905	0.8033	3.841
+96x96	0.8686	0.9294	0.8686	3.603
+160x160	0.9222	0.9594	0.9222	3.371
+256x256	0.9487	0.9736	0.9487	3.462

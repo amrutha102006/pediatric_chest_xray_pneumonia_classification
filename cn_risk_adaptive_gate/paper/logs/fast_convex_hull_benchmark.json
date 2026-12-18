@@ -1,0 +1,8 @@
+{
+  "n_masks": 150,
+  "mean_fast_ms": 8.3408,
+  "mean_naive_ms": 12.3562,
+  "speedup_ratio": 1.48,
+  "min_iou": 1.0,
+  "mean_iou": 1.0
+}

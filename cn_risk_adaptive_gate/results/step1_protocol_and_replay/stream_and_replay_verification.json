@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-03T00:43:58+05:30",
+  "sqlite_journal_mode": "wal",
+  "stream_edge_cases": [
+    {
+      "edge_case": "TCP Partial Trickle Read (5B chunks)",
+      "observed_behavior": "Reassembled 2180B across 436 chunks cleanly",
+      "status": "PASS"
+    },
+    {
+      "edge_case": "Coalesced Multi-Frame + Trailing Partial",
+      "observed_behavior": "Decoded 2 frames; preserved 20B leftover for next recv()",
+      "status": "PASS"
+    },
+    {
+      "edge_case": "Malformed Magic Prefix",
+      "observed_behavior": "Invalid magic prefix: expected b'SXT2', got b'BAD!'.",
+      "status": "PASS (Rejected)"
+    },
+    {
+      "edge_case": "Truncated Payload EOF",
+      "observed_behavior": "Truncated EOF on socket: expected 2164 bytes, received 24 bytes.",
+      "status": "PASS (Rejected)"
+    },
+    {
+      "edge_case": "Oversized Header Allocation Guard",
+      "observed_behavior": "Total payload size 524288128 bytes exceeds limit 20971520 bytes.",
+      "status": "PASS (Rejected)"
+    }
+  ],
+  "sqlite_persistence_and_replay": [
+    {
+      "step": "1. Register Device",
+      "result": "PROVISIONAL (WAL=wal)",
+      "status": "PASS"
+    },
+    {
+      "step": "2. Promote Device",
+      "result": "status=ACTIVE",
+      "status": "PASS"
+    },
+    {
+      "step": "3. First Nonce Check",
+      "result": "ACCEPTED & Persisted",
+      "status": "PASS"
+    },
+    {
+      "step": "4. Simulate Server Restart",
+      "result": "Closed SQLite WAL connection cleanly",
+      "status": "PASS"
+    },
+    {
+      "step": "5. Replay After Restart",
+      "result": "Replay detected: nonce '0123456789abcdef0123456789abcdef' has already been used.",
+      "status": "PASS (Rejected)"
+    },
+    {
+      "step": "6. Stale Timestamp Guard",
+      "result": "Packet timestamp skew 900.00s exceeds max_skew_sec=300.00s.",
+      "status": "PASS (Rejected)"
+    },
+    {
+      "step": "7. Context Telemetry & Revoke",
+      "result": "recent_failure_rate=0.3333, status=REVOKED",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "stream_checks_passed": 5,
+    "stream_checks_total": 5,
+    "sqlite_checks_passed": 7,
+    "sqlite_checks_total": 7,
+    "all_passed": true
+  }
+}

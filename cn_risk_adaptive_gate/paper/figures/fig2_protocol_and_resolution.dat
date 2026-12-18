@@ -1,0 +1,13 @@
+# Index 0: Protocol Overhead (%) & Serialize+TX Latency (ms) [Track F]
+Raw-PNG	0.0	0.286	242.946
+TLS-1.3	1.1818	42.57	4.743
+SXTV1	33.5119	3.09	84.811
+SXTV2	0.1389	2.106	91.938
+
+
+# Index 1: Multi-Resolution Gate Latency (ms) [Track A]
+256x256	28.584	34.692
+512x512	102.807	142.686
+768x768	207.284	230.141
+1024x1024	391.235	468.253
+Native	1245.673	1964.705

@@ -1,0 +1,17 @@
+# Test runner: python -m unittest -v (pytest package not installed locally)
+
+test_device_enrollment_provisional_and_revocation (test_step1_protocol_and_store.TestNonceStore.test_device_enrollment_provisional_and_revocation) ... ok
+test_freshness_window_rejection (test_step1_protocol_and_store.TestNonceStore.test_freshness_window_rejection) ... ok
+test_sender_history_telemetry (test_step1_protocol_and_store.TestNonceStore.test_sender_history_telemetry) ... ok
+test_wal_mode_and_nonce_persistence_across_restart (test_step1_protocol_and_store.TestNonceStore.test_wal_mode_and_nonce_persistence_across_restart) ... ok
+test_byte_by_byte_trickle_partial_reads (test_step1_protocol_and_store.TestSXTV2Protocol.test_byte_by_byte_trickle_partial_reads) ... ok
+test_coalesced_back_to_back_frames (test_step1_protocol_and_store.TestSXTV2Protocol.test_coalesced_back_to_back_frames) ... ok
+test_malformed_magic_and_truncated_eof (test_step1_protocol_and_store.TestSXTV2Protocol.test_malformed_magic_and_truncated_eof) ... ok
+test_measure_wire_overhead (test_step1_protocol_and_store.TestSXTV2Protocol.test_measure_wire_overhead) ... ok
+test_oversized_length_header_rejected_before_allocation (test_step1_protocol_and_store.TestSXTV2Protocol.test_oversized_length_header_rejected_before_allocation) ... ok
+test_pack_unpack_roundtrip_socket (test_step1_protocol_and_store.TestSXTV2Protocol.test_pack_unpack_roundtrip_socket) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.748s
+
+OK

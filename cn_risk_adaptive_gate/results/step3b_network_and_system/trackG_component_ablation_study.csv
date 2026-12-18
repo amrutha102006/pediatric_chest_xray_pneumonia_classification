@@ -1,0 +1,9 @@
+configuration,n_clean,n_attacks,attack_detection_rate_pct,replay_det_pct,sig_det_pct,tamper_det_pct,context_escalation_pct,far_pct,tamper_localization_iou,mean_gate_latency_ms,wire_overhead_pct,impact_summary
+1_Full_Proposed_System,20,80,100.0,100.0,100.0,100.0,100.0,0.0,1.0,92.209,3.2388,All 7 components active
+2_Without_Ed25519_Signature,20,80,75.0,100.0,0.0,100.0,100.0,0.0,1.0,80.047,3.2074,Compromised/spoofed signing keys go undetected
+3_Without_AES_GCM,20,80,100.0,100.0,100.0,100.0,100.0,0.0,1.0,73.85,3.2388,No payload confidentiality or AEAD ciphertext auth
+4_Without_Replay_Store,20,80,75.0,0.0,100.0,100.0,100.0,0.0,1.0,79.18,3.2388,Replay attacks succeed 100%
+5_Without_Fragile_Watermark,20,80,75.0,100.0,100.0,0.0,100.0,0.0,0.0,1.686,0.1421,In-enclave pixel tamper undetected; 0.0 localization IoU
+6_Without_SHA256_Digest,20,80,75.0,100.0,100.0,100.0,100.0,0.0,1.0,78.499,3.2388,Header pixel_sha256 mismatch goes undetected
+7_Without_Risk_Engine,20,80,100.0,100.0,100.0,100.0,0.0,0.0,1.0,78.429,3.2388,High-risk burst context not scored or escalated
+8_Without_Adaptive_Policy,20,80,100.0,100.0,100.0,100.0,0.0,0.0,1.0,82.171,3.2388,Binary Accept/Quarantine; high-risk burst enters dip_inbox

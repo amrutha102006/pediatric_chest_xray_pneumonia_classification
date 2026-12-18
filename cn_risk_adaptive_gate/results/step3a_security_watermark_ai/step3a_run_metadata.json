@@ -1,0 +1,55 @@
+{
+  "completed_at": "2026-12-03T01:48:18+05:30",
+  "total_runtime_sec": 425.23,
+  "split_counts": {
+    "train": 3977,
+    "val": 666,
+    "test": 624
+  },
+  "outputs": [
+    "trackA_dataset_and_resolution_stats.csv",
+    "trackB_attack_evaluation_by_category.csv",
+    "trackC_watermark_block_size_sweep.csv",
+    "trackD_validation_tuning_log.csv",
+    "trackD_adaptive_vs_fixed_test_comparison.csv",
+    "trackH_tamper_localization_metrics.csv",
+    "trackI_downstream_ai_impact.csv"
+  ],
+  "collage_patch_updated_at": "2026-12-16T13:14:09+05:30",
+  "trackB_attack_row_count": 26,
+  "collage_block_splice_results": [
+    {
+      "category": "Pixel_Tamper",
+      "attack_name": "collage_block_splice",
+      "strength": "16x16",
+      "n_samples": 40,
+      "detection_rate_pct": 100.0,
+      "far_pct": 0.0,
+      "frr_pct": 0.0,
+      "mean_failed_block_ratio": 0.001,
+      "mean_latency_ms": 86.285
+    },
+    {
+      "category": "Pixel_Tamper",
+      "attack_name": "collage_block_splice",
+      "strength": "48x48",
+      "n_samples": 40,
+      "detection_rate_pct": 100.0,
+      "far_pct": 0.0,
+      "frr_pct": 0.0,
+      "mean_failed_block_ratio": 0.0088,
+      "mean_latency_ms": 87.526
+    },
+    {
+      "category": "Pixel_Tamper",
+      "attack_name": "collage_block_splice",
+      "strength": "96x96",
+      "n_samples": 40,
+      "detection_rate_pct": 100.0,
+      "far_pct": 0.0,
+      "frr_pct": 0.0,
+      "mean_failed_block_ratio": 0.0352,
+      "mean_latency_ms": 85.783
+    }
+  ]
+}

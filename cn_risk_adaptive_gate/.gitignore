@@ -1,0 +1,62 @@
+# SQLite databases and WAL sidecars
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter artifacts
+.ipynb_checkpoints/
+
+# Secrets & keys
+.env
+*.pem
+*.key
+
+# Logs & archives
+*.log
+*.zip
+paper/paper.zip/
+paper/paper_8.zip/
+
+# Overleaf / LaTeX build junk
+*.aux
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Keep committed benchmark outputs & paper figures
+!results/
+!results/**
+!paper/figures/
+!paper/figures/**
+
+# Exclude Python caches even inside whitelisted directories
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Raw image datasets & large binary dumps
+*.png
+*.jpg
+*.jpeg
+*.dcm
+*.npz
+*.pt
+*.pth
+*.onnx
+data/
+cache512/

@@ -1,0 +1,14 @@
+# Index 0: Controlled ResNet-50 Morphological Ablation (Config, Test_MCC, Test_Spec, NORMAL2_FPR_pct)
+Raw-M0	0.8503	0.8419	19.39
+Fixed-M1	0.7826	0.7222	33.94
+Mrg-NoFB	0.8517	0.8291	22.42
+Mrg-FB0.25	0.7783	0.7222	35.15
+PL-FB0.25	0.758	0.7009	36.97
+Adp-Gate	0.8517	0.8291	22.42
+ConvexHull	0.7505	0.6795	39.39
+
+
+# Index 1: Fallback Comparison on E6/E2 (Fallback, Test_MCC, Test_Sens, Test_Spec, NORMAL2_FPR_pct)
+FB_0.0	0.7826	0.9974	0.7222	33.94
+FB_0.25	0.8517	0.9897	0.8291	22.42
+FB_1.0	0.8366	0.9949	0.7991	24.85

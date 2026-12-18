@@ -1,0 +1,5 @@
+block_size,n_images,mean_psnr_db,mean_ssim,lsb_capacity_bpp,embed_latency_ms,verify_latency_ms,detection_sensitivity_pct,localization_iou_16x16
+4x4,50,51.139,0.994933,1.0,250.12,305.529,100.0,1.0
+8x8,50,51.142,0.994935,1.0,62.777,77.352,100.0,1.0
+16x16,50,51.142,0.994937,1.0,16.252,19.762,100.0,0.25
+32x32,50,51.14,0.994945,1.0,6.855,7.819,100.0,0.0625

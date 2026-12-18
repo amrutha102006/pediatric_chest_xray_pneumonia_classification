@@ -1,0 +1,5 @@
+protocol,n_scans,mean_raw_png_bytes,mean_wire_bytes,overhead_pct_vs_raw,reduction_vs_sxtv1_pct,mean_serialize_tx_ms,cpu_time_per_scan_ms,throughput_mb_per_sec
+1_Raw_PNG,25,210885.1,210885.1,0.0,0.0,0.286,0.0,242.946
+2_PNG_over_TLS13,25,210885.1,213377.3,1.1818,24.2152,42.57,6.875,4.743
+3_Legacy_SXTV1_Base64,25,210885.1,281556.7,33.5119,0.0,3.09,3.125,84.811
+4_Proposed_SXTV2_Binary,25,210885.1,211178.1,0.1389,24.9962,2.106,2.5,91.938

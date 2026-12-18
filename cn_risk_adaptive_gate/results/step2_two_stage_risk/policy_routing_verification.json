@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-03T00:59:30+05:30",
+  "checks": [
+    {
+      "invariant": "Clean LAN Active -> LOW -> dip_inbox",
+      "passed": true,
+      "observed": "dip_inbox"
+    },
+    {
+      "invariant": "Benign WAN 30ms -> NOT escalated to manual_review",
+      "passed": true,
+      "observed": "tier=LOW, r_net=0.0"
+    },
+    {
+      "invariant": "Provisional + mild drift -> MEDIUM -> enhanced_forensics -> dip_inbox",
+      "passed": true,
+      "observed": "tier=MEDIUM, tag=ENHANCED_OK"
+    },
+    {
+      "invariant": "High failure burst -> HIGH -> manual_review",
+      "passed": true,
+      "observed": "manual_review"
+    },
+    {
+      "invariant": "Localized 16x16 tamper with r_ctx=0.00 -> 100% watermark catch -> CRITICAL quarantine",
+      "passed": true,
+      "observed": "r_ctx=0.0, failed_ratio=0.0156"
+    },
+    {
+      "invariant": "Ciphertext bit-flip / bad Ed25519 sig / replay -> CRITICAL quarantine",
+      "passed": true,
+      "observed": "flip=CRITICAL, sig=CRITICAL, replay=CRITICAL"
+    }
+  ],
+  "all_passed": true
+}

@@ -1,0 +1,4 @@
+Architecture,Representation,Best_Epoch,Threshold,Val_MCC_Calibrated,Test_Accuracy,Test_Sensitivity,Test_Specificity,Test_F1,Test_MCC,Test_ROC_AUC,Baseline_MCC,MCC_Delta_vs_Baseline
+ResNet50,Adaptive_M1_v2_FB025,6,0.13,0.9236170335212848,0.8686,1.0,0.6496,0.9049,0.7326,0.9795,0.8517,-0.1191
+DenseNet121,Adaptive_M1_v2_FB025,9,0.115,0.9236170335212848,0.867,1.0,0.6453,0.9038,0.7294,0.9805,0.7645,-0.0351
+EfficientNet-B0,Adaptive_M1_v2_FB025,2,0.265,0.927366144476695,0.8798,0.9974,0.6838,0.9121,0.7537,0.976,0.8528,-0.0991

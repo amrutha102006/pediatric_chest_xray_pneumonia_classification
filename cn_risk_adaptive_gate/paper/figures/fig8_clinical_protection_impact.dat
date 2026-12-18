@@ -1,0 +1,4 @@
+# Index 0: DenseNet-121 Downstream Impact [Track I] (Stream, Accuracy, Sensitivity, Specificity, MCC)
+Original-Clean	0.8846	1.0	0.6923	0.7645
+WM-Clean	0.883	1.0	0.688	0.7613
+Unblocked-Tampered	0.8846	0.9974	0.6966	0.7633

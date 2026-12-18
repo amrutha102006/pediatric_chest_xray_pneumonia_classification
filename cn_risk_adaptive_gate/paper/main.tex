@@ -1,0 +1,555 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{url}
+\usepackage{balance}
+\makeatletter
+\let\NAT@parse\undefined
+\makeatother
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue,bookmarks=true]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\linespread{0.985}
+\setlength{\textfloatsep}{7pt plus 1.0pt minus 2.0pt}
+\begin{document}
+
+\title{End-to-End Integrity and Shortcut-Resilient Pediatric Chest Radiography: Combining Binary Wire Framing, Two-Stage Risk Admission Control, Scale-Relative Lung Conditioning, and Empirical Loss Calibration}
+
+\author{\IEEEauthorblockN{Pentakota Charishma Amrutha Varshini, [Teammate 1 Name], and [Teammate 2 Name]}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+Indian Institute of Information Technology (IIIT) Raichur, India\\
+\textit{cs24b1045@iiitr.ac.in}}
+}
+
+\maketitle
+
+\begin{abstract}
+Automated deep learning screening for pediatric pneumonia across distributed clinical networks faces two coupled threats: (i) network-level, replay, and post-enclave pixel or collage tampering prior to inference, and (ii) demographic, file-metadata, and acquisition shortcut learning caused by borders, collimation, and variable lung mask truncation. To address both vulnerabilities within one cohesive ingestion-to-inference pipeline, we integrate three layers: (1) a binary length-prefixed framing protocol (\texttt{SXTV2}) combining Ed25519 signatures, AES-256-GCM authenticated encryption, a persistent SQLite Write-Ahead Logging (\texttt{WAL}) replay ledger, full-grid $8{\times}8$ least-significant-bit HMAC (\texttt{LSB-HMAC}) fragile watermarking cryptographically bound to each scan's canonical \texttt{image\_id} against Holliman--Memon block-collage attacks, and a non-bypassable Hybrid Max-Mean Risk Engine routing traffic across four policy stores; (2) \texttt{Adaptive-M1 v2}, a scale-relative Exact Euclidean Distance Transform (\texttt{EDT}) lung conditioning framework operating atop pretrained \texttt{CXAS} U-Net posteriors with topological self-verification rollback and low-confidence whiteout fallback; and (3) a clinical sensitivity calibration and optimization boundary audit incorporating pure file-property leakage checks. Evaluated on a leak-disjoint Kermany pediatric cohort ($5,267$ unique scans: $3,977$ train, $666$ validation, $624$ held-out test), replacing Base64 text encoding with binary \texttt{SXTV2} framing reduces payload size by $24.996\%$ with near-zero framing overhead ($+0.1389\%$ over watermarked PNG), verifies $100.0\%$ detection ($0.0\%$ false acceptance rate, $0.0\%$ clean false rejection rate) across $26$ attack/transform configurations covering $24$ attack vectors including block-collage splicing, improves EfficientNet-B0 and ResNet-50 test MCC under post-hoc selected $25\%$ soft-alpha fallback ($0.8528$ and $0.8517$ MCC, respectively; $92.95\%$ accuracy) while validation-top DenseNet-121 drops to $0.7645$ MCC at $\theta^*=0.08$ ($100.0\%$ sensitivity, $69.23\%$ specificity, $0.9807$ ROC-AUC), induces negligible downstream perturbation ($-0.0032$ MCC, $-0.0003$ ROC-AUC, $100.0\%$ sensitivity preserved in FP32 evaluation) on clean watermarked DenseNet-121 scans, and isolates all tampered frames at the gate. Finally, empirical leakage testing shows that raw image dimensions and file byte counts alone predict validation labels at $0.9945$ balanced accuracy before collapsing to $0.5556$ on held-out test scans, indicating that latent acquisition signatures correlated with file properties may contribute to validation overfitting in unconstrained hyperparameter search.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Authenticated medical imaging, binary wire framing, fragile watermarking, risk-adaptive gateway, lung segmentation, pediatric pneumonia, shortcut learning, multi-objective optimization.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Clinical and Systems Motivation}
+Computer-aided screening for pediatric chest radiography is increasingly deployed across hub-and-spoke clinical networks connecting community acquisition stations to centralized inference servers. Across such heterogeneous deployments, reliable clinical decision support depends on two distinct failure surfaces that are traditionally engineered in isolation. First, at the \emph{network and transport boundary}, relying solely on transport-layer encryption leaves decoded radiographs unprotected once they exit the socket buffer: compromised intermediate caches, insider pixel alterations prior to model ingestion, or replayed frames after server restarts leave no pixel-level provenance trail inside downstream inference directories. Conversely, encapsulation schemes that wrap encrypted images in JSON/Base64 strings inflate bandwidth consumption by roughly one-third over constrained rural links, while naive adaptive gates that weaken cryptographic inspection when contextual trust is high introduce catastrophic security bypasses.
+
+Second, at the \emph{digital image processing (DIP) and modeling boundary}, convolutional backbones trained on full chest radiographs frequently exploit spurious acquisition, metadata, and cohort shortcuts---such as border aspect padding, scanner text markers, file-size compression signatures, and collimation edges---rather than genuine pulmonary parenchymal infiltrates~\cite{Kermany2018Cell,DeGrave2021Shortcuts,Zech2018Generalization,OakdenRayner2020Stratification,Vangala2026EvalChoices}. Standard static binary lung masks generated via pretrained U-Net probability maps~\cite{Ronneberger2015UNet,Seibold2022CXAS,Cohen2022TorchXRayVision} suppress background shortcuts, yet rigid post-processing often fragments unilateral opacities, fails to repair pleural boundary notches, or blanks out dense ``whiteout'' pneumonia consolidations where segmentation confidence drops. Simultaneously, multi-objective loss balancing~\cite{Desideri2012MGDA,Sener2018MGDA} and validation-driven hyperparameter search~\cite{Akiba2019Optuna} risk severe specificity collapse when intra-pool acquisition signatures separate validation from held-out evaluation cohorts.
+
+\subsection{Central Research Question and Contributions}
+This study investigates a focused systems-and-imaging thesis: \emph{How can a distributed pediatric radiography pipeline enforce authenticated, block-localized image ingestion with negligible downstream diagnostic perturbation while applying shortcut-aware lung conditioning and reliability-calibrated classification?}
+
+Addressing this question across a sanitized zero-leakage cohort ($N=5,267$ unique scans), this work makes four contributions:
+\begin{enumerate}
+    \item \textbf{Collage-Resistant Two-Stage Admission Protocol (\texttt{SXTV2}):} We design a binary length-prefixed frame protocol paired with crash-safe SQLite Write-Ahead Logging (\texttt{WAL}) nonce persistence, mandatory $100\%$ $8{\times}8$ block \texttt{LSB-HMAC} watermarking bound to each frame's canonical \texttt{image\_id} to defeat Holliman--Memon collage splicing~\cite{Holliman2000Collage}, and a Hybrid Max-Mean Risk Engine routing validated traffic across four policy folders without allowing low contextual risk ($R_{\text{ctx}}=0$) to waive cryptographic or watermark inspection.
+    \item \textbf{Scale-Relative Parenchymal Conditioning (\texttt{Adaptive-M1 v2}):} Operating deterministically atop pretrained \texttt{CXAS} U-Net lung posteriors~\cite{Seibold2022CXAS,Seibold2023CXAS,Cohen2022TorchXRayVision}, we formulate six anatomical quality descriptors, scale-relative Exact Euclidean Distance Transform (\texttt{EDT}) repairs, a Stage~3 topological rollback gate, and low-confidence whiteout fallback routing.
+    \item \textbf{Optimization and Calibration Boundary Audit:} Under a strict $\text{Sensitivity}_{\text{val}} \ge 0.99$ clinical calibration rule, we evaluate inverse-frequency Weighted Cross-Entropy (\texttt{WCE}), Focal Loss~\cite{Lin2017FocalLoss}, Frank--Wolfe \texttt{MGDA}~\cite{Desideri2012MGDA} (raw and EMA-normalized), an 18-dimensional Optuna Tree-structured Parzen Estimator (\texttt{TPE}) search, and a pure file-property leakage audit examining cohort-shift validation collapse.
+    \item \textbf{Unified End-to-End Verification:} Across multi-resolution CPU timing, $26$ attack/transform configurations covering $24$ attack vectors, emulated links (\texttt{LAN} to \texttt{Poor} $2$~Mbps), $8$-configuration component ablation, $1$--$50$ concurrent TCP senders, and three neural backbones (\texttt{ResNet-50}, \texttt{DenseNet-121}, \texttt{EfficientNet-B0}), we verify negligible diagnostic perturbation ($-0.0032$ MCC and $-0.0003$ ROC-AUC on clean watermarked DenseNet-121 scans, $100.0\%$ sensitivity preserved) alongside $100.0\%$ policy isolation of tampered frames.
+\end{enumerate}
+
+The remainder of this paper reviews related work and our explicit threat model in Section~II, details the unified system architecture in Section~III, describes experimental methodology in Section~IV, analyzes empirical results in Section~V, examines threats to validity in Section~VI, and concludes in Section~VII.
+
+\section{Related Work and Threat Model}
+
+\subsection{Comparative Literature Positioning}
+Prior studies in authenticated medical image watermarking~\cite{Holliman2000Collage,Shehab2018Fragile,Akhtarkavan2023Secure}, chest radiograph shortcut mitigation~\cite{DeGrave2021Shortcuts,Zech2018Generalization,OakdenRayner2020Stratification}, anatomical lung segmentation~\cite{Seibold2022CXAS,Seibold2023CXAS,Cohen2022TorchXRayVision}, and multi-objective optimization~\cite{Sener2018MGDA,Akiba2019Optuna} generally address isolated layers of this stack. Classical block-wise fragile watermarking schemes enable high-PSNR spatial localization, yet Holliman and Memon~\cite{Holliman2000Collage} showed that oblivious block-independent MACs remain vulnerable to vector-quantization/collage block transplantation unless tags bind a unique image identifier. Shehab \textit{et al.}~\cite{Shehab2018Fragile} and Akhtarkavan \textit{et al.}~\cite{Akhtarkavan2023Secure} advance tamper localization and encrypted fragile medical data hiding, respectively, but do not couple wire-efficient binary socket framing, persistent WAL replay ledgers, and contextual risk admission directly to downstream radiographic conditioning and classifier perturbation auditing. Conversely, radiographic segmentation and classification pipelines focus either on backbone scaling~\cite{He2016ResNet,Huang2017DenseNet,Tan2019EfficientNet} or saliency and stratification auditing~\cite{Selvaraju2017GradCAM,OakdenRayner2020Stratification,Vangala2026EvalChoices} without transport-layer replay resistance or tamper-localized ingestion; notably, Vangala \textit{et al.}~\cite{Vangala2026EvalChoices} demonstrated that non-pixel file properties alone achieve $0.992$ balanced accuracy within the Kermany training pool versus $0.496$ on the official test split. Table~\ref{tab:related} summarizes capability coverage across these intersecting domains.
+
+\begin{table}[!t]
+\caption{Qualitative Comparison of Architectural Capabilities Across Related Domains}
+\label{tab:related}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Reference / Paradigm} & \textbf{Bin. Wire} & \textbf{WAL Replay} & \textbf{8$\times$8 Coll.} & \textbf{Risk Gate} & \textbf{Self-Ver. DIP} & \textbf{Downstream AI} \\
+\midrule
+Standard TLS 1.3 Tunnel & $\checkmark$ & Session & $\times$ & $\times$ & $\times$ & $\times$ \\
+Shehab \textit{et al.}~\cite{Shehab2018Fragile} (LSB Loc.) & $\times$ & $\times$ & Unbound & $\times$ & $\times$ & $\times$ \\
+Akhtarkavan \textit{et al.}~\cite{Akhtarkavan2023Secure} (Enc. Hide) & $\times$ & $\times$ & Fragile & $\times$ & $\times$ & $\times$ \\
+Fixed CXAS Masking~\cite{Seibold2022CXAS,Cohen2022TorchXRayVision} & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+Automated HPO / MGDA~\cite{Akiba2019Optuna,Sener2018MGDA} & $\times$ & $\times$ & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+\textbf{Proposed Unified Pipeline} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threat Model, Trust Boundaries, and Scope}
+We define four concrete adversary classes between distributed pediatric acquisition stations and the central screening server:
+\begin{enumerate}
+    \item \emph{Network Adversary (MitM):} Intercepts packets in transit or injects single-byte mutations into encrypted ciphertext or cleartext JSON metadata headers.
+    \item \emph{Replay Adversary:} Records previously transmitted legitimate \texttt{SXTV2} frames and replays them across network reconnects or server process restarts.
+    \item \emph{Unauthorized or Compromised Sender:} Attempts ingestion using an unregistered device identity, an administratively revoked credential, or an invalid Ed25519 signing key.
+    \item \emph{Malicious Post-Enclave Insider (Including Collage Attacks):} Possesses valid AES-256-GCM transport keys, Ed25519 signing credentials, and SHA-256 recomputation capability, but modifies localized radiograph regions ($16{\times}16$ to $96{\times}96$ patches, copy-move grafts, foreign scan replacement, or Holliman--Memon block-collage splicing~\cite{Holliman2000Collage} transplanted from another validly watermarked scan at identical $(b_r,b_c)$ block coordinates) \emph{outside} the acquisition watermark enclave prior to packet assembly.
+\end{enumerate}
+
+\textbf{Trust Boundaries and Explicit Scope Disclaimer:} The watermark HMAC secret key is assumed provisioned inside a trusted acquisition enclave. Any post-enclave pixel modification alters least-significant-bit (\texttt{LSB}) MAC tags even if ciphertext, header digest, and Ed25519 signatures are validly recomputed. While binding \texttt{image\_id} prevents cross-image block splicing, defending against whole-scan substitution by an insider holding valid enclave keys additionally requires binding \texttt{image\_id} to an external DICOM modality worklist or order manifest at the receiver. Conversely, this architecture \emph{does not} claim defense against gradient-based adversarial perturbations crafted prior to acquisition enclave signing, nor against clean-label poisoning introduced inside the enclave prior to watermarking; those vectors remain outside the evaluated threat surface.
+
+\section{System Architecture and Methodology}
+
+Figure~\ref{fig:architecture} illustrates the complete three-pillar pipeline spanning network acquisition, cryptographic/risk admission control, scale-relative DIP lung conditioning, and sensitivity-calibrated inference.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_architecture}
+\caption{Unified end-to-end architecture: acquisition enclave and binary \texttt{SXTV2} framing feed a non-bypassable 5-check SecurityGate and Hybrid Max-Mean Risk Router, admitting verified lossless scans to \texttt{Adaptive-M1 v2} lung conditioning and calibrated backbone classification while isolating anomalies into dedicated policy stores.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Cohort Curation and Zero-Leakage Partition}
+Experiments utilize the pediatric pneumonia chest X-ray collection of Kermany \textit{et al.}~\cite{Kermany2018Cell} ($5,856$ total raw files on disk: $5,216$ raw training files, $16$ legacy Kermany validation files, and $624$ held-out test files). Excluding the $16$ legacy validation files yields $5,840$ baseline files ($5,216$ train $+$ $624$ test). Candidate-group metadata audits removed $551$ training records exhibiting candidate identifier overlap with the test cohort ($4,665$ remaining), followed by SHA-256 content deduplication removing $22$ duplicate records across $20$ hash clusters to establish a deduplicated $4,643$-scan pool alongside the $624$ held-out test files. Re-partitioning the $4,643$-scan pool into patient-disjoint training and calibration splits produces $5,267$ unique sanitized scans (Table~\ref{tab:dataset}): $3,977$ training ($1,065$ \texttt{NORMAL}, $2,912$ \texttt{PNEUMONIA}), $666$ validation ($181$ \texttt{NORMAL}, $485$ \texttt{PNEUMONIA}), and $624$ held-out test scans ($234$ \texttt{NORMAL}: $165$ \texttt{NORMAL2-}, $69$ \texttt{IM-}; $390$ \texttt{PNEUMONIA}). Candidate group overlap across \texttt{train}/\texttt{val}/\texttt{test} is verified to be strictly zero ($0/0/0$), while preserving all $624$ original test files intact (including known legacy test-internal duplicates documented in Section~VI).
+
+\begin{table}[!t]
+\caption{Sanitized Cohort Partition and Full-Cohort Multi-Resolution Distribution ($N=5,267$)}
+\label{tab:dataset}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Partition} & \textbf{Total ($N$)} & \textbf{Normal} & \textbf{Pneumonia} & \textbf{Median Size (W$\times$H px)} \\
+\midrule
+Train (Disjoint) & $3,977$ & $1,065$ & $2,912$ & $1,294 \times 896$ \\
+Validation (Calibration) & $666$ & $181$ & $485$ & $1,280 \times 896$ \\
+Held-Out Test & $624$ & $234$ & $390$ & $1,265 \times 870$ \\
+\midrule
+\textbf{Combined Sanitized} & \textbf{5,267} & \textbf{1,480} & \textbf{3,787} & \textbf{Zero Group Overlap} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{\texttt{SXTV2} Binary Wire Protocol and Crash-Safe WAL Store}
+Legacy text-encoded transport wrappers (\texttt{SXTV1}) serialize AES-GCM ciphertexts and Ed25519 signatures inside Base64 JSON strings, incurring ${\sim}33.5\%$ payload inflation. \texttt{SXTV2} replaces text payload wrapping with a network-byte-order 16-byte binary header (\texttt{struct.pack("!4sIII", ...)}): 4-byte magic identifier \texttt{SXT2}, 32-bit unsigned integer \texttt{header\_len}, 32-bit \texttt{cipher\_len}, and 32-bit \texttt{sig\_len}, immediately followed by compact UTF-8 JSON metadata (sender identifier, 96-bit \texttt{nonce\_hex}, canonical \texttt{image\_id}, packet timestamp, image dimensions, pixel SHA-256), raw AES-256-GCM ciphertext plus 16-byte authentication tag~\cite{Dworkin2007GCM}, and raw 64-byte Ed25519 signature~\cite{Bernstein2012Ed25519} computed over canonical \texttt{AAD || ciphertext}. The stateful stream parser validates the \texttt{SXT2} magic prefix and enforces $\text{header\_len} + \text{cipher\_len} + \text{sig\_len} \le 20\text{ MiB}$ \emph{prior} to payload allocation, safely reassembling byte-by-byte TCP trickle reads and coalesced frames without memory exhaustion.
+
+Server-side state persists in SQLite Write-Ahead Logging (\texttt{WAL}) mode across three normalized tables: \texttt{devices} (\texttt{ACTIVE}, \texttt{PROVISIONAL}, or \texttt{REVOKED} status plus baseline RTT), \texttt{used\_nonces} guarded atomically inside \texttt{BEGIN IMMEDIATE} transactions with a $\pm 300\text{ s}$ clock-skew freshness bound, and sliding-window \texttt{sender\_history} tracking failures over the trailing $300\text{ s}$.
+
+\subsection{Non-Bypassable SecurityGate and Hybrid Risk Control}
+A central design invariant prohibits contextual trust from waiving cryptographic verification. As specified in Algorithm~\ref{alg:gate}, incoming frames first undergo pre-decryption Stage~1 context scoring producing $\mathbf{r}_{\text{ctx}} = (r_{\text{dev}}, r_{\text{net}}, r_{\text{ses}}) \in [0,1]^3$. Device risk maps \texttt{ACTIVE} $\to 0.0$, \texttt{PROVISIONAL} $\to 0.4$, and \texttt{REVOKED}/unregistered $\to 1.0$. To prevent normal remote clinics from spurious manual-review escalation, network risk is calibrated as zero whenever observed $\text{RTT} \le 120\text{ ms}$ and $\text{RTT} \le 4.0 \times \text{RTT}_{\text{base}}$:
+\begin{equation}
+r_{\text{net}} = \operatorname{clip}_{[0,1]}\!\left(\max\!\left(0,\frac{\rho - 4}{10}\right) + \max\!\left(0,\frac{\text{RTT} - 120}{800}\right)\right)
+\end{equation}
+when $\text{RTT} > 120\text{ ms}$ or $\rho = \text{RTT}/\max(\text{RTT}_{\text{base}}, 10) > 4.0$, and $0$ otherwise. Session risk $r_{\text{ses}}$ combines trailing failure ratio $f_{\text{fail}}$, normalized clock skew, and request burst rate.
+
+\begin{algorithm}[!t]
+\caption{Non-Bypassable SecurityGate and 4-Tier Admission}
+\label{alg:gate}
+\scriptsize
+\begin{algorithmic}[1]
+\REQUIRE Incoming stream frame $F$, observed $\text{RTT}$, burst rate, \texttt{NonceStore} $\mathcal{D}$
+\STATE Decode 16B \texttt{!4sIII} header; check $\text{total\_len} \le 20\text{ MiB}$ (else reject).
+\STATE Compute preliminary $(r_{\text{dev}}, r_{\text{net}}, r_{\text{ses}})$ from $\mathcal{D}$ and session telemetry.
+\STATE \textbf{Admission Prerequisite:} Reject to \texttt{quarantine/} if sender unregistered or \texttt{REVOKED}.
+\STATE \textbf{Mandatory Core (Zero Bypass):}
+\STATE \quad (1) Verify Ed25519 signature over $\text{AAD} \parallel C$;
+\STATE \quad (2) Decrypt AES-256-GCM payload $P_{\text{png}}$ with header AAD;
+\STATE \quad (3) Atomically insert nonce into $\mathcal{D}$ within $\pm 300\text{ s}$ skew;
+\STATE \quad (4) Verify \emph{100\% of all $8{\times}8$ blocks} via \texttt{image\_id}-bound LSB-HMAC;
+\STATE \quad (5) Verify pixel digest $\text{SHA-256}(I_{\text{rx}}) = h_{\text{hdr}}$.
+\IF{any check (1)--(5) fails}
+    \STATE Log \texttt{QUARANTINE}, save block tamper map $\mathbf{M}_{\text{blk}}$, force \texttt{CRITICAL}.
+\ENDIF
+\STATE Compute $r_{\text{img}}$ from LSB bit balance ($|p_1 - 0.5|$) and dimension check.
+\STATE Fuse $R_{\text{hybrid}} = 0.6 \max_i r_i + 0.4 \sum_{i=1}^4 w_i r_i$,\\
+\quad $\mathbf{w} = (0.25, 0.20, 0.25, 0.30)$.
+\STATE Route via $\boldsymbol{\tau} = (0.25, 0.55, 0.85)$ to \texttt{dip\_inbox/},\\
+\quad \texttt{enhanced\_forensics/}, \texttt{manual\_review/}, or \texttt{quarantine/}.
+\end{algorithmic}
+\end{algorithm}
+
+Prior to encryption and packet framing at the trusted acquisition enclave, full-grid \texttt{LSB-HMAC} embeds one MAC bit per pixel computed via $\mathrm{HMAC}(K_{\mathrm{wm}},\, b_r \,\|\, b_c \,\|\, |\mathrm{id}| \,\|\, \mathrm{image\_id} \,\|\, \mathrm{LSB}_0)$, where canonical \texttt{image\_id} (or fallback \texttt{scan\_uid}/\texttt{nonce\_hex}) is bound inside the authenticated JSON header. Upon arrival, the \texttt{SecurityGate} verifies $100\%$ of all $8{\times}8$ blocks in Check~(4), defeating Holliman--Memon block-collage splicing~\cite{Holliman2000Collage} while preserving high fidelity ($>51\text{ dB}$ PSNR). Stage~2 then computes post-verification residual risk $r_{\text{img}}$ and benchmarks three heuristic fusion rules over $\mathbf{r} = (r_{\text{dev}}, r_{\text{net}}, r_{\text{ses}}, r_{\text{img}})$ with weights $\mathbf{w} = (0.25, 0.20, 0.25, 0.30)$:
+\begin{align}
+R_{\text{add}} &= \sum_{i=1}^{4} w_i r_i, \label{eq:add}\\
+R_{\text{mult}} &= 1 - \prod_{i=1}^{4} (1 - w_i r_i), \label{eq:mult}\\
+R_{\text{hybrid}} &= 0.6 \max_{i \in \{1..4\}} r_i + 0.4 \sum_{i=1}^{4} w_i r_i. \label{eq:hybrid}
+\end{align}
+All risk weights $\mathbf{w}$, tier thresholds $\boldsymbol{\tau} = (0.25, 0.55, 0.85)$, and operational risk profiles represent heuristic policy parameters calibrated on validation traffic streams rather than learned from live hospital network telemetry. Equation~\eqref{eq:mult} acts strictly as a bounded saturation heuristic rather than a probabilistic independence assumption; notice under $\mathbf{w}$ it saturates below $1 - \prod(1-w_i) = 0.685$ and can fail to trigger high-risk thresholds when a single context vector spikes (e.g., burst flooding). Equation~\eqref{eq:hybrid} avoids this dilution by anchoring $60\%$ weight to the worst active risk dimension, cleanly separating \texttt{LOW} ($<0.25 \to \text{dip\_inbox/}$), \texttt{MEDIUM} ($[0.25, 0.55) \to \text{enhanced\_forensics/}$ histogram cross-audit before promotion), \texttt{HIGH} ($[0.55, 0.85) \to \text{manual\_review/}$, holding AI inference), and \texttt{CRITICAL} ($\ge 0.85 \to \text{quarantine/}$).
+
+\subsection{\texttt{Adaptive-M1 v2} Scale-Relative Parenchymal Conditioning}
+All admitted radiographs pass to our DIP stage atop precomputed probability maps $(P_R, P_L)$ produced by the pretrained \textbf{CXAS} \texttt{UNet\_ResNet50\_default} anatomical segmentation model~\cite{Seibold2022CXAS,Seibold2023CXAS} loaded directly via \texttt{torchxrayvision} (\texttt{import torchxrayvision as xrv}, \texttt{baseline\_models.chestx\_anatomy})~\cite{Cohen2022TorchXRayVision} (right lung channel~135, left lung channel~136; inputs aspect-preserving letterboxed to $512{\times}512$ and scaled to $[-1024, 1024]$). Whereas raw binarized U-Net masks ($M_0$) retain spurious islands and fixed morphological closing ($M_1$, radius $r=15$ at $1500$~px scale) can bridge cardiophrenic cavities, \texttt{Adaptive-M1 v2} executes four deterministic stages per lung channel $k \in \{R, L\}$ at reference scale $L = \min(H, W) = 512\text{ px}$ with integer EDT radii $r_d = \operatorname{round}(0.012L) = 6\text{ px}$ and $r_c = \operatorname{round}(0.006L) = 3\text{ px}$:
+
+\textbf{Stage 1 (Six Anatomical Descriptors):} For binary mask $M_k^{(0)}$ of pixel area $A_k$:
+\begin{align}
+\mathrm{Cov}_k &= \frac{A_k}{H \cdot W}, \nonumber\\
+U_{\mathrm{prob},k} &= \frac{1}{HW} \sum \mathbb{I}\!\left(1 \le \mathrm{EDT}(\neg M_k^{(0)}) \le r_c\right), \label{eq:desc1}\\
+H_{\mathrm{frac},k} &= \frac{A(\operatorname{Fill}(M_k^{(0)})) - A_k}{A(\operatorname{Fill}(M_k^{(0)})) + \epsilon}, \nonumber\\
+D_{\mathrm{sol},k} &= 1 - \frac{A_k}{A(\operatorname{Hull}(M_k^{(0)})) + \epsilon}, \label{eq:desc2}\\
+C_k &= \text{8-conn.}(M_k^{(0)}), \quad A_{\mathrm{sym}} = \frac{|A_L - A_R|}{A_L + A_R + \epsilon}. \label{eq:desc3}
+\end{align}
+To compute convex areas without scanning interior pixels, we extract only extreme min/max $x$ and $y$ boundary coordinates (\texttt{fast\_convex\_hull}), yielding exact $1.0000$ IoU equivalence to full-mask \texttt{ConvexHull} at $1.48\times$ empirical speedup ($8.34\text{ ms}$ vs. $12.36\text{ ms}$ mean across $150$ test masks). Diagnostic bilateral asymmetry $A_{\text{sym}}$ is logged without triggering repairs so true unilateral consolidations are never distorted.
+
+\textbf{Stage 2 (Five Scale-Relative Decision Rules):} Each channel triggers:
+\begin{itemize}
+    \item \emph{Rule A (Unreliable Scan Flag):} $\text{Cov}_k < 0.09$ (or $\text{Cov}_{\text{total}} < 0.18$) and $U_{\text{prob},k} > 0.035$; marks scan unreliable for whiteout fallback.
+    \item \emph{Rule B (Fragmentation Pruning):} $C_k > 1$; prunes components smaller than $\max(4, \operatorname{round}(0.005 \cdot A_{\max,k}))$.
+    \item \emph{Rule C (Internal Hole Filling):} $H_{\text{frac},k} > 0.01$; seals internal drop-out cavities caused by dense infiltrates.
+    \item \emph{Rule D (Sulcus Defect Repair):} $D_{\text{sol},k} > 0.08$ and $U_{\text{prob},k} > 0.02$; applies EDT closing ($r_c=3$) followed by dilation ($r_d=6$), locking global \texttt{convex\_hull=False}.
+    \item \emph{Rule E (Abdominal Bleed Trimming):} $\text{Cov}_{\text{total}} > 0.70$; applies EDT opening ($r_c=3$).
+\end{itemize}
+
+\textbf{Stage 3 (Topological Verification Gate) and Stage 4 (Fallback):} Candidate mask $M_k^{(1)}$ is accepted \emph{only} if $C'_k \le C_k$, $H'_{\text{frac},k} \le H_{\text{frac},k} + 10^{-4}$, and per-lung coverage satisfies the implemented per-lung coverage constraint $\mathrm{Cov}'_k \in [0.05, 0.50]$; otherwise the gate reverts to $M_k^{(0)}$. On flagged unreliable whiteout scans, outside pixels are scaled by fallback attenuation $\alpha_{\text{out}} \in \{0.00, 0.25, 1.00\}$ via $I_{\text{out}} = M \cdot I + \alpha_{\text{out}}(1-M)\cdot I$. Summarized in Algorithm~\ref{alg:dip}.
+
+\begin{algorithm}[!t]
+\caption{Deterministic 4-Stage \texttt{Adaptive-M1 v2} Conditioning}
+\label{alg:dip}
+\scriptsize
+\begin{algorithmic}[1]
+\REQUIRE Letterboxed scan $I_{512}$, raw U-Net lung maps $(M_R^{(0)}, M_L^{(0)})$, fallback $\alpha_{\text{out}}$
+\STATE Set $L = \min(H, W) = 512$, $r_d = \operatorname{round}(0.012L) = 6$, $r_c = \operatorname{round}(0.006L) = 3$.
+\FOR{$k \in \{R, L\}$}
+    \STATE Compute $(\text{Cov}_k, U_{\text{prob},k}, H_{\text{frac},k}, C_k, D_{\text{sol},k})$ via~\eqref{eq:desc1}--\eqref{eq:desc3}.
+    \STATE Evaluate Rules A--E with \texttt{convex\_hull=False} to obtain candidate $M_k^{(1)}$.
+    \STATE Recompute $(C'_k, H'_{\text{frac},k}, \text{Cov}'_k)$ on $M_k^{(1)}$.
+    \IF{$C'_k > C_k$ \textbf{or} $H'_{\text{frac},k} > H_{\text{frac},k} + 10^{-4}$\\
+    \quad \textbf{or} $\text{Cov}'_k \notin [0.05, 0.50]$}
+        \STATE Revert $M_k^{(1)} \leftarrow M_k^{(0)}$; flag \texttt{repair\_rejected}.
+    \ENDIF
+\ENDFOR
+\STATE Output $M_{\text{comb}} = M_R^{(1)} \cup M_L^{(1)}$;\\
+\quad apply $\alpha_{\text{out}}$ if Rule A or collapse triggered.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Optimization Objectives, Hyperparameter Search, and Calibration}
+Because training counts exhibit $2.73{:}1$ class imbalance ($1,065$ Normal vs. $2,912$ Pneumonia), we examine inverse-frequency Weighted Cross-Entropy (\texttt{WCE}):
+\begin{equation}
+w_0 = \frac{N_{\text{tr}}}{2 N_0} = \frac{3977}{2 \times 1065} \approx 1.8671, \quad w_1 = \frac{N_{\text{tr}}}{2 N_1} \approx 0.6829,
+\end{equation}
+($1.8672$ in the fixed-mask single-backbone sweep), alongside Weighted Focal Loss ($\gamma=2.0$)~\cite{Lin2017FocalLoss}: $\mathcal{L}_{\text{Focal}}(p_t) = -w_y (1-p_t)^\gamma \log(p_t)$. Balancing both gradients ($G_1 = \nabla_\theta \mathcal{L}_{\text{WCE}}$, $G_2 = \nabla_\theta \mathcal{L}_{\text{Focal}}$) over shared final blocks (\texttt{layer4} + \texttt{fc}) via D\'esid\'eri/Sener Frank--Wolfe \texttt{MGDA}~\cite{Desideri2012MGDA,Sener2018MGDA} yields minimum-norm weight:
+\begin{equation}
+\alpha^* = \operatorname{clip}\!\left(\frac{\|G_2\|_2^2 - G_1^\top G_2}{\|G_1 - G_2\|_2^2 + 10^{-8}},\, 0,\, 1\right), \quad \mathcal{L} = \alpha^* \mathcal{L}_{\text{WCE}} + (1-\alpha^*)\mathcal{L}_{\text{Focal}}.
+\end{equation}
+We also evaluate Exponential Moving Average gradient normalization (\texttt{EMA-MGDA}) to counter gradient magnitude disparity. Separately, an 18-dimensional Bayesian Optuna \texttt{TPE} search~\cite{Akiba2019Optuna} with \texttt{MedianPruner} optimizes $\text{MCC}_{\text{val}}(0.5) + 0.01\,\text{AUC}_{\text{val}}$ over learning rate, regularization, augmentation, and morphology parameters (\texttt{dilate\_px}, \texttt{convex\_hull}, \texttt{outside\_alpha}). Every classifier selects its checkpoint strictly by validation Matthews Correlation Coefficient (\texttt{MCC})~\cite{Matthews1975MCC}, calibrating operating threshold $\theta^*$ exclusively on the $666$ validation images:
+\begin{equation}
+\theta^* = \arg\max_{\theta \in [0.05, 0.95]} \text{MCC}_{\text{val}}(\theta) \quad \text{s.t.} \quad \text{Sensitivity}_{\text{val}}(\theta) \ge 0.99,
+\end{equation}
+never consulting held-out test labels during model training or operating threshold $\theta^*$ calibration; whiteout fallback $\alpha_{\mathrm{out}}=0.25$ was selected on the $666$ validation scans as the candidate with the highest validation ROC-AUC among \texttt{Adaptive-M1 v2} configurations meeting $\mathrm{MCC}_{\mathrm{val}} \ge 0.92$ (a two-stage tie-breaking criterion defined after inspecting the validation/test candidate trade-offs rather than pre-registered).
+
+\section{Experimental Setup and Methodological Controls}
+
+Table~\ref{tab:testbed} summarizes both execution environments. Security, protocol, network, and end-to-end clinical inference benchmarks ran locally on Windows~11, whereas $10$-epoch neural training sweeps were executed with mixed precision (\texttt{FP16}) and \texttt{channels\_last} layout on an $8\text{ GB}$ NVIDIA RTX~5050 GPU (AdamW, $\text{lr}=10^{-4}$, $\text{wd}=10^{-4}$, seed $42$). We strictly isolate two benchmark regimes: (1) a \emph{Controlled ResNet-50 Morphological Ablation} ($\text{bs}=32$, \texttt{WCE}), and (2) a \emph{Multi-Backbone Headline Evaluation} spanning ResNet-50~\cite{He2016ResNet}, DenseNet-121~\cite{Huang2017DenseNet}, and EfficientNet-B0~\cite{Tan2019EfficientNet}.
+
+\begin{table}[!t]
+\caption{Hardware, Software, and Controlled Experimental Parameters}
+\label{tab:testbed}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{System / Training Parameter} & \textbf{Verified Specification} \\
+\midrule
+Host Security Testbed & Windows 11 AMD64, 16 logical cores, $23.14\text{ GB}$ RAM \\
+Python / Persistence Runtime & Python $3.14.7$, SQLite $3.50.4$ (\texttt{WAL} mode) \\
+GPU Training Hardware & NVIDIA RTX 5050 ($7.96\text{ GB}$ VRAM), CUDA AMP \\
+Packet Wire Security Stack & Ed25519 + AES-256-GCM + SHA-256 + $8{\times}8$ LSB-HMAC \\
+Controlled Optimization Config & AdamW ($\text{lr}=10^{-4}, \text{wd}=10^{-4}$), 10 epochs, seed $42$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Measurement Transparency:} Three experimental conventions apply throughout: (a) protocol framing overhead in the wire comparison uses watermarked PNG payloads as the baseline, whereas network-profile and ablation scripts measure total size expansion relative to unwatermarked PNGs (explaining a ${\sim}3.0\%$ entropy difference); (b) network QoS profiles throttle loopback sockets using deterministic bandwidth serialization plus uniform RTT jitter and binomial TCP retransmission delay, while TLS~1.3 wire bytes use standard record overhead modeling alongside live loopback TLS handshakes; and (c) multi-stream risk calibration applies heuristic synthetic context profiles across the $666$ validation and $624$ test images.
+
+\section{Experimental Results and Analysis}
+
+\subsection{Wire Framing Overhead, Multi-Resolution Latency, and Scalability}
+Evaluating $25$ test radiographs at $512{\times}512$ (mean watermarked PNG size $210,885.1\text{ B}$), Figure~\ref{fig:proto_res}(a) shows that legacy \texttt{SXTV1} inflates transmission size to $281,556.7\text{ B}$ ($+33.512\%$ overhead), whereas binary \texttt{SXTV2} transmits $211,178.1\text{ B}$---adding only $293.0\text{ B}$ framing metadata (near-zero $+0.1389\%$ framing overhead), achieving a \textbf{$24.9962\%$ payload size reduction} over Base64 wrapping while reaching $91.94\text{ MB/s}$ serialization+socket throughput ($2.106\text{ ms/scan}$ vs. $42.570\text{ ms/scan}$ for single-connection TLS~1.3 handshakes). Across raw payload tiers from $16\text{ KiB}$ to $1024\text{ KiB}$, fixed $+265\text{ B}$ \texttt{SXTV2} framing scales overhead down monotonically from $1.617\%$ to $0.025\%$ ($\sim 25.00\%$ savings vs. \texttt{SXTV1}). Note that when referenced against \emph{unwatermarked} raw PNGs (as in network and ablation logs), 1-bit LSB-HMAC noise adds ${\sim}3.0\%$ lossless PNG compression expansion, placing total system payload overhead at $2.98\%$--$3.24\%$. Figure~\ref{fig:proto_res}(b) demonstrates nearly linear computational scaling across spatial resolutions ($n=20$): mean gate verification rises from $28.58\text{ ms}$ ($256^2$) and $102.81\text{ ms}$ ($512^2$, p95 $142.69\text{ ms}$) to $391.24\text{ ms}$ ($1024^2$) and $1245.67\text{ ms}$ at native clinical resolutions, motivating standardized $512{\times}512$ normalization prior to network transmission.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_protocol_and_resolution}
+\caption{(a) Wire framing overhead (\%) and mean serialize+TX latency (ms) comparing Raw watermarked PNG, TLS~1.3, JSON/Base64 \texttt{SXTV1}, and binary \texttt{SXTV2}. (b) Gate processing latency across spatial resolutions ($n=20$ scans per tier).}
+\label{fig:proto_res}
+\end{figure}
+
+Under emulated network profiles ($n=12$ scans at $512^2$, Figure~\ref{fig:net_conc}(a)), local \texttt{LAN} ($1\text{ Gbps}$, $1$--$5\text{ ms}$) is compute-dominated at $113.41\text{ ms}$ mean E2E latency ($107.48\text{ ms}$ gate processing, $4.38\text{ scans/s}$), while \texttt{WAN} ($100\text{ Mbps}$, $30\text{ ms}$, $0.1\%$ loss) adds modest transport delay ($144.68\text{ ms}$ mean, $4.14\text{ scans/s}$). On \texttt{Constrained} ($10\text{ Mbps}$, $1\%$ loss) and \texttt{Poor} ($2\text{ Mbps}$, $200\text{ ms}$, $3\%$ loss) links, TCP serialization and loss retransmissions dominate ($490.76\text{ ms}$ and $1933.52\text{ ms}$ mean E2E; p95 $2355.46\text{ ms}$). Under concurrent TCP stress ($256^2$, $3\text{ scans/sender}$, Figure~\ref{fig:net_conc}(b)), throughput grows from $23.16\text{ scans/s}$ ($1$ sender, $42.70\text{ ms}$ E2E) to $39.48\text{ scans/s}$ ($5$ senders) and plateaus near \textbf{$43.26\text{ scans/s}$} at $50$ senders ($973.87\text{ ms}$ mean, $1343.34\text{ ms}$ p95, peak queue depth $32$, $0.0\%$ failures), reflecting Python Global Interpreter Lock (GIL) saturation during synchronous CPU HMAC computation.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_network_and_concurrency}
+\caption{(a) Gate processing vs. emulated channel transmission/retransmission latency across four network profiles ($n=12$). (b) Gate throughput and mean/p95 E2E latency from $1$ to $50$ concurrent TCP senders ($256^2$, $0\%$ timeouts).}
+\label{fig:net_conc}
+\end{figure}
+
+\subsection{Security Detection, Tamper Localization, and Risk Routing}
+Across $40$ clean and $26{\times}40 = 1,040$ attacked/transformed radiographs spanning $24$ distinct attack and transform vectors at $512^2$ (Table~\ref{tab:attacks}), the gate achieves \textbf{$0.0\%$ False Rejection Rate (FRR)} on legitimate clean scans ($97.27\text{ ms}$) and \textbf{$100.0\%$ detection rate ($0.0\%$ False Acceptance Rate, FAR)} across all attack categories: cryptographic/replay vectors terminate early in $1.64$--$3.65\text{ ms}$, while post-enclave pixel edits ($16^2$--$96^2$ patches, $48{\times}48$ copy-move, foreign scan replacement, and Holliman--Memon \texttt{collage\_block\_splice} across $16^2$--$96^2$ aligned blocks in $85.78$--$87.53\text{ ms}$) fail block localization at exact tampered ratios ($0.0010$--$1.0000$). The $100\%$ invalidation of lossy JPEG recompression ($\text{QF}=95/75/50$), geometric warping (crop, resize, rotation), and photometric shifts ($\pm 15\%$) confirms strict enforcement of our deterministic lossless-channel invariant rather than a learned classification result.
+
+\begin{table}[!t]
+\caption{Security Detection Performance Across 26 Attack and Transform Configurations ($n=40$ Each at $512{\times}512$)}
+\label{tab:attacks}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Category} & \textbf{Tested Vectors} & \textbf{Det. / Rate} & \textbf{Failed Blk} & \textbf{Lat. (ms)} \\
+\midrule
+Clean Baseline & Watermarked PNG (no attack) & $0.0\%$ FRR & $0.0000$ & $97.27$ \\
+Crypto / Protocol & Replay, 1B flip, hdr, unknown, bad sig & $100.0\%$ ($0\%$ FAR) & Early Reject & $1.64$--$3.65$ \\
+LSB Noise & $10\%$ random LSB bit-flip & $100.0\%$ ($0\%$ FAR) & $0.9993$ & $91.20$ \\
+Local Patch Edit & $16{\times}16$, $48{\times}48$, $96{\times}96$ patches & $100.0\%$ ($0\%$ FAR) & $0.0010$--$0.0352$ & $84.59$--$84.98$ \\
+Collage Block Splice & $16{\times}16$, $48{\times}48$, $96{\times}96$ donor blocks & $100.0\%$ ($0\%$ FAR) & $0.0010$--$0.0352$ & $85.78$--$87.53$ \\
+Tissue Cloning & Copy-move $48{\times}48$; scan replace & $100.0\%$ ($0\%$ FAR) & $0.0088$ / $1.0$ & $84.14$ / $96.49$ \\
+Geom. Transform & Crop $5/15\%$, resize $0.75/1.25\times$, rot $2/10^\circ$ & $100.0\%$ ($0\%$ FAR) & $1.0000$ & $87.66$--$91.89$ \\
+Photometric / Lossy & Bright/contrast $\pm 15\%$, JPEG $\text{QF}=95/75/50$ & $100.0\%$ ($0\%$ FAR) & $1.0000$ & $86.85$--$94.58$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Beyond binary policy enforcement, Figure~\ref{fig:wm_loc}(a)--(b) quantifies non-trivial spatial and systems trade-offs: evaluating block granularity ($n=50$), $8{\times}8$ partitioning achieves \textbf{$51.142\text{ dB}$ PSNR} and $0.994935$ SSIM while cutting verify latency $3.95\times$ compared to $4{\times}4$ ($77.35\text{ ms}$ vs. $305.53\text{ ms}$) and preserving $1.0000$ aligned $16{\times}16$ patch IoU (which drops to $0.2500$ at $16{\times}16$ and $0.0625$ at $32{\times}32$). Under random unaligned patch placement ($n=60$, Figure~\ref{fig:wm_loc}(b)), pixel-level Recall remains \textbf{$1.0000$} across all lesion scales, with Mean IoU rising from $0.5389$ ($16{\times}16$, Dice $0.6926$) to $0.8033$ ($64{\times}64$, Dice $0.8905$) and $0.9487$ ($256{\times}256$, Dice $0.9736$), maintaining a steady ${\sim}3.37$--$3.84\text{ px}$ grid boundary quantization margin.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_watermark_and_localization}
+\caption{(a) Watermark block-size Pareto trade-off ($4{\times}4$--$32{\times}32$, $n=50$): $8{\times}8$ maximizes speed at full $16{\times}16$ IoU. (b) Unaligned tamper localization IoU and Dice across Small ($<1\%$), Medium ($1$--$5\%$), and Large ($>5\%$) tampered areas ($n=60$, Recall=$1.00$).}
+\label{fig:wm_loc}
+\end{figure}
+
+Figure~\ref{fig:abl_risk}(a) confirms via single-component ablation ($n=20$ clean, $80$ attack checks) that omitting Ed25519 signatures, SQLite replay checks, $8{\times}8$ watermarks, or SHA-256 digests reduces overall attack detection from \textbf{$100.0\%$} to \textbf{$75.0\%$} by creating complete blind spots, while disabling \texttt{LSB-HMAC} drops latency from $92.21\text{ ms}$ to $1.69\text{ ms}$---confirming that per-block HMAC verification accounts for ${\sim}98\%$ of gate CPU cost. Disabling the Risk Engine or 4-tier routing drops high-risk burst escalation from $100.0\%$ to $0.0\%$. Comparing risk fusion policies on $624$ held-out test images after $666$-scan validation tuning (Table~\ref{tab:risk_routing}, Figure~\ref{fig:abl_risk}(b)), fixed baseline passes $100\%$ of burst floods into inference, while \texttt{multiplicative} saturates at $R=0.4600 < \tau_2=0.55$, likewise letting $100\%$ of burst floods reach \texttt{dip\_inbox/}. Only \texttt{hybrid} cleanly isolates \texttt{Burst Flood} ($R=0.8200$, $100\%$ \texttt{manual\_review/}) while keeping benign $35\text{ ms}$ WAN clinics at $R=0.0000$ ($100\%$ \texttt{dip\_inbox/}) and provisional drift at $R=0.5358$ ($100\%$ secondary forensics).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig5_ablation_and_risk}
+\caption{(a) Impact of removing single security components on attack detection and context escalation ($n=80$). (b) Mean fused risk $R_{\text{fused}}$ across operational streams: \texttt{multiplicative} saturates at $0.46 < 0.55$, whereas \texttt{hybrid} cleanly separates every policy tier.}
+\label{fig:abl_risk}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Risk Fusion Routing Separation Across $624$ Test Scans (Weights $\mathbf{w}=(0.25,0.20,0.25,0.30)$, Thresholds $\tau=(0.25,0.55,0.85)$)}
+\label{tab:risk_routing}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Fusion Mode} & \textbf{Benign WAN} & \textbf{Prov. + Drift} & \textbf{Burst Flood} & \textbf{Pixel Tamper} \\
+\midrule
+Fixed Baseline & $100\%$ Inbox ($0.0$) & $100\%$ Inbox ($0.0$) & \textbf{0\% Held} ($0.0$) & $100\%$ Quar. ($1.0$) \\
+Additive & $100\%$ Inbox ($0.0$) & $100\%$ Med ($0.28$) & $100\%$ Rev. ($0.55$) & $100\%$ Quar. ($1.0$) \\
+Multiplicative & $100\%$ Inbox ($0.0$) & $100\%$ Med ($0.26$) & \textbf{0\% Held} ($0.46$) & $100\%$ Quar. ($1.0$) \\
+\textbf{Hybrid (Selected)} & \textbf{100\% Inbox} ($0.0$) & \textbf{100\% Med} ($0.54$) & \textbf{100\% Rev.} ($0.82$) & \textbf{100\% Quar.} ($1.0$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Anatomical Mask Audit and Controlled ResNet-50 Ablation}
+Auditing deterministic \texttt{Adaptive-M1 v2} across all $5,267$ cohort radiographs (Table~\ref{tab:mask_audit}) clarifies how per-lung rule evaluation ($k \in \{R, L\}$) behaves across bilateral lungs. Because Table~\ref{tab:mask_audit} records \emph{non-mutually-exclusive per-scan unions} of triggered channel tags, $3,569$ scans ($67.76\%$) preserved \emph{both} lungs unmodified (\texttt{Rule\_CleanIdentity} only), while an additional $1,345$ scans ($25.54\%$) combined one unmodified lung with contralateral morphological repair (yielding $4,914$ scans, $93.30\%$, with at least one clean lung and $1,698$ scans, $32.24\%$, receiving repair on at least one lung). Rule~B prunes detached non-pulmonary fragments in $30.62\%$ of scans, Rule~C fills internal cavitation/consolidation holes in $4.56\%$, Rule~D repairs five severe sulcus notches, and the Stage~3 topological gate catches and reverts $31$ over-bridged repairs ($0.59\%$), while Rule~A routes $17$ whiteout scans ($0.32\%$) to fallback protection. Qualitative Grad-CAM inspection across $20$ representative radiographs~\cite{Selvaraju2017GradCAM} further indicated $18/20$ accuracy unmasked vs. $19/20$ when masks confined attention away from clavicles and image borders.
+
+\begin{table}[!t]
+\caption{Cohort-Wide \texttt{Adaptive-M1 v2} Per-Scan Rule Union Audit ($N=5,267$ Scans; Non-Mutually-Exclusive Across R/L Channels)}
+\label{tab:mask_audit}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Triggered Per-Scan Event / Gate Action ($N=5,267$)} & \textbf{Scans ($n$)} & \textbf{Share (\%)} \\
+\midrule
+Both Lungs Unmodified (\texttt{CleanIdentity} Only) & $3,569$ & $67.76\%$ \\
+At Least One Lung Unmodified (\texttt{CleanIdentity} Union) & $4,914$ & $93.30\%$ \\
+\texttt{RuleB\_PruneComponents} (Fragment Cleanup) & $1,613$ & $30.62\%$ \\
+\texttt{RuleC\_FillHoles} (Dense Drop-Out Seal) & $240$ & $4.56\%$ \\
+\texttt{RuleD\_LocalClosingDilation} (Sulcus Notch) & $5$ & $0.09\%$ \\
+\texttt{RuleE\_OpenExcessiveBleed} (Diaphragm Trim) & $1$ & $0.02\%$ \\
+Stage 3 Verification Gate Rollback (\texttt{repair\_rejected}) & $31$ & $0.59\%$ \\
+Rule A Unreliable Whiteout Fallback (\texttt{fallback\_used}) & $17$ & $0.32\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:resnet_ablation} and Figure~\ref{fig:dip_ablation} isolate morphological and fallback contributions under controlled ResNet-50 training ($\text{bs}=32$, \texttt{WCE}, 10 epochs). Across the three fallback levels evaluated on the $666$ validation scans---full-attenuation Fixed $M_1$ ($\alpha_{\text{out}}=0.00$: $\text{Val MCC}=0.9505$, $\text{Val AUC}=0.9922$), $25\%$ soft-alpha \texttt{Adaptive-M1 v2} ($\alpha_{\text{out}}=0.25$: $\text{Val MCC}=0.9208$, $\text{Val AUC}=0.9909$), and unmasked \texttt{Adaptive-M1 v2} ($\alpha_{\text{out}}=1.00$: $\text{Val MCC}=0.9244$, $\text{Val AUC}=0.9856$)---Fixed $M_1$ ($\alpha_{\text{out}}=0.00$) had the highest validation MCC ($0.9505$) and AUC ($0.9922$) of the three fallback configurations, but was excluded because the selection was restricted to \texttt{Adaptive-M1 v2} runs only (and performed worse on the held-out test set at $0.7826$ MCC). Among \texttt{Adaptive-M1 v2} candidates meeting $\text{Val MCC} \ge 0.92$, the post-hoc selection rule chose $\alpha_{\text{out}}=0.25$ by highest validation ROC-AUC (a two-stage tie-breaking rule defined after inspecting candidate trade-offs rather than pre-registered). On ResNet-50, \texttt{Adaptive-M1 v2} ($\alpha_{\text{out}}=0.25$) achieves \textbf{$0.8517$ MCC} ($92.95\%$ accuracy, $98.97\%$ sensitivity, $82.91\%$ specificity, $0.9643$ ROC-AUC, $40$ FPs, $4$ FNs). Compared with Raw U-Net $M_0$, both achieve $92.95\%$ accuracy ($44$ total errors) and comparable MCC ($0.8517$ vs. $0.8503$), while \texttt{Adaptive-M1 v2} reduces false negatives ($4$ vs. $7$ FNs; $98.97\%$ vs. $98.21\%$ sensitivity) at the cost of three additional false positives ($40$ vs. $37$ FPs) and lower ROC-AUC ($0.9643$ vs. $0.9839$). Compared with rigid Fixed $M_1$ ($0.7826$ MCC), \texttt{Adaptive-M1 v2} improves MCC by $+0.0691$ and reduces \texttt{NORMAL2-} FPR by $11.52$ points ($33.94\% \to 22.42\%$) and \texttt{IM-} FPR from $13.04\%$ to $4.35\%$. Independent per-lung conditioning without the Stage~3 gate exhibits threshold calibration collapse ($\theta^*=0.07$, dropping test MCC to $0.7580$ with $36.97\%$ \texttt{NORMAL2-} FPR), which Stage~3 rollback resolves. Enabling global convex hulls drops MCC back to $0.7505$ ($39.39\%$ \texttt{NORMAL2-} FPR), illustrating the specificity degradation caused by bridging cardiophrenic angles, while \texttt{Merged Rules + 25\% Soft-Alpha Fallback} ($0.7783$ MCC, $99.49\%$ sensitivity, $72.22\%$ specificity) lacked per-lung rule decomposition and therefore differed from the per-lung \texttt{Adaptive-M1 v2} pipeline.
+
+\begin{table*}[!t]
+\caption{Controlled ResNet-50 Morphological Conditioning and Fallback Ablation ($n=624$ Test Scans, \texttt{WCE}, $\text{bs}=32$)}
+\label{tab:resnet_ablation}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Conditioning Configuration (Executed Fallback $\alpha_{\text{out}}$)} & $\theta^*$ & \textbf{Acc.} & \textbf{Sens.} & \textbf{Spec.} & \textbf{MCC} & \textbf{AUC} & \textbf{NORMAL2- FPR} \\
+\midrule
+Raw CXAS U-Net $M_0$ (Full-Attenuation Mask, $\alpha_{\text{out}}=0.00$) & $0.50$ & $0.9295$ & $0.9821$ & $0.8419$ & $0.8503$ & $0.9839$ & $19.39\%$ \\
+Fixed Morphological $M_1$ (Full-Attenuation Mask, $\alpha_{\text{out}}=0.00$) & $0.45$ & $0.8942$ & $0.9974$ & $0.7222$ & $0.7826$ & $0.9747$ & $33.94\%$ \\
+Merged Rules, No Fallback ($\alpha_{\text{out}}=0.00$) & $0.50$ & $0.9295$ & $0.9897$ & $0.8291$ & $0.8517$ & $0.9764$ & $22.42\%$ \\
+Merged Rules + $25\%$ Soft-Alpha Fallback ($\alpha_{\text{out}}=0.25$) & $0.50$ & $0.8926$ & $0.9949$ & $0.7222$ & $0.7783$ & $0.9675$ & $35.15\%$ \\
+Per-Lung Rules, Stage 3 Gate Off ($\alpha_{\text{out}}=0.25$) & $0.07$ & $0.8830$ & $0.9923$ & $0.7009$ & $0.7580$ & $0.9822$ & $36.97\%$ \\
+\textbf{Stage-3-Gated Per-Lung (\texttt{Adaptive-M1 v2}, $\alpha_{\text{out}}=0.25$)} & $0.50$ & $0.9295$ & $0.9897$ & $0.8291$ & $0.8517$ & $0.9643$ & $22.42\%$ \\
+Stage-3-Gated + Global Convex Hull ($\alpha_{\text{out}}=0.25$) & $0.76$ & $0.8782$ & $0.9974$ & $0.6795$ & $0.7505$ & $0.9384$ & $39.39\%$ \\
+\midrule
+Standalone Unmasked Fallback Reference ($\alpha_{\text{out}}=1.00$) & $0.50$ & $0.9215$ & $0.9949$ & $0.7991$ & $0.8366$ & $0.9758$ & $24.85\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig6_dip_ablation_and_fallback}
+\caption{(a) Controlled ResNet-50 morphological ablation comparing Test MCC and \texttt{NORMAL2-} subgroup FPR. (b) Fallback outside-alpha ($\alpha_{\text{out}} \in \{0.00, 0.25, 1.00\}$) trade-off on Fixed $M_1$ and \texttt{Adaptive-M1 v2} checkpoints.}
+\label{fig:dip_ablation}
+\end{figure}
+
+\subsection{Multi-Backbone Generalization and End-to-End Diagnostic Perturbation}
+Table~\ref{tab:multibackbone} and Figure~\ref{fig:multibb_mgda}(a) compare cross-architecture generalization under \texttt{WCE} and \texttt{EMA-MGDA} using post-hoc selected $25\%$ soft-alpha fallback ($\alpha_{\text{out}}=0.25$). On \texttt{ResNet-50} and \texttt{EfficientNet-B0}, \texttt{Adaptive-M1 v2} ($\alpha_{\text{out}}=0.25$) achieves the strongest test performance ($0.8517$ and \textbf{$0.8528$ MCC}, respectively, at $\theta^*=0.50$), surpassing both unmasked letterbox ($0.6720$ and $0.6783$) and Fixed $M_1$ ($0.7826$ and $0.8147$) while sharply reducing \texttt{NORMAL2-} false positives ($47.27\% \to 22.42\%$ and $49.70\% \to 23.03\%$). Because $\alpha_{\text{out}}$ is applied only to the $17$ flagged whiteout scans ($15/3,977$ train, $1/666$ validation, $1/624$ test; $0.32\%$ overall), changing $\alpha_{\text{out}}$ from $1.00$ to $0.25$ barely changed ranking AUC ($0.9738 \to 0.9777$ on \texttt{EfficientNet-B0}); the large discrete MCC swings ($0.7569 \to 0.8528$ on \texttt{EfficientNet-B0} and $0.8594 \to 0.7645$ on \texttt{DenseNet-121}) reflect threshold calibration shifts ($\theta^*: 0.14 \to 0.50$ and $0.50 \to 0.08$) under single-seed training. On \texttt{DenseNet-121}---which ranked first on validation among the three \texttt{Adaptive-M1 v2} backbones ($\text{Val MCC}=0.9389$, $\text{Val AUC}=0.9944$, versus $0.9208$/$0.9909$ for \texttt{ResNet-50} and $0.9208$/$0.9915$ for \texttt{EfficientNet-B0})---single-seed validation calibration locks $\theta^*=0.08$ to satisfy $\text{Sensitivity}_{\text{val}} \ge 0.99$, achieving $100.0\%$ test sensitivity ($0$ FNs) and $0.9807$ ROC-AUC ($0.9816$ in FP32 evaluation) while lowering specificity to $69.23\%$ ($0.7645$ MCC, $35.15\%$ \texttt{NORMAL2-} FPR, $20.29\%$ \texttt{IM-} FPR). Accordingly, \texttt{DenseNet-121} is used as the Table~\ref{tab:clinical_impact} and Figure~\ref{fig:clinical_impact} headline perturbation benchmark because it ranked first on validation, while \texttt{EfficientNet-B0} ($0.8528$ MCC) and \texttt{ResNet-50} ($0.8517$ MCC) remain reported in Table~\ref{tab:multibackbone}.
+
+\begin{table*}[!t]
+\caption{Multi-Backbone Generalization and Objective Comparison ($n=624$ Held-Out Test Scans)}
+\label{tab:multibackbone}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Architecture} & \textbf{Condition / Objective} & $\theta^*$ & \textbf{Acc.} & \textbf{Sens.} & \textbf{Spec.} & \textbf{MCC} & \textbf{AUC} \\
+\midrule
+ResNet-50 ($\text{bs}=8$) & Fixed $M_1$ / WCE & $0.45$ & $0.8942$ & $0.9974$ & $0.7222$ & $0.7826$ & $0.9760$ \\
+ResNet-50 ($\text{bs}=8$) & Fixed $M_1$ / Focal & $0.415$ & $0.8926$ & $0.9949$ & $0.7222$ & $0.7783$ & $0.9757$ \\
+ResNet-50 ($\text{bs}=8$) & Fixed $M_1$ / Raw MGDA & $0.215$ & $0.7853$ & $0.9974$ & $0.4316$ & $0.5617$ & $0.9730$ \\
+\midrule
+ResNet-50 ($\text{bs}=32$) & Letterbox Only / WCE & $0.905$ & $0.8397$ & $0.9949$ & $0.5812$ & $0.6720$ & $0.9384$ \\
+ResNet-50 ($\text{bs}=32$) & Adaptive-M1 v2 ($\alpha_{\text{out}}=0.25$) & $0.50$ & $0.9295$ & $0.9897$ & $0.8291$ & $0.8517$ & $0.9643$ \\
+ResNet-50 ($\text{bs}=32$) & Adaptive / EMA-MGDA ($\alpha_{\text{out}}=0.25$) & $0.13$ & $0.8686$ & $1.0000$ & $0.6496$ & $0.7326$ & $0.9795$ \\
+\midrule
+DenseNet-121 & Letterbox Only / WCE & $0.50$ & $0.8814$ & $0.9949$ & $0.6923$ & $0.7558$ & $0.9522$ \\
+DenseNet-121 & Fixed $M_1$ / WCE & $0.175$ & $0.8910$ & $1.0000$ & $0.7094$ & $0.7772$ & $0.9877$ \\
+DenseNet-121 & Adaptive-M1 v2 ($\alpha_{\text{out}}=0.25$) & $0.08$ & $0.8846$ & $1.0000$ & $0.6923$ & $0.7645$ & $0.9807$ \\
+DenseNet-121 & Adaptive / EMA-MGDA ($\alpha_{\text{out}}=0.25$) & $0.115$ & $0.8670$ & $1.0000$ & $0.6453$ & $0.7294$ & $0.9805$ \\
+\midrule
+EfficientNet-B0 & Letterbox Only / WCE & $0.815$ & $0.8413$ & $1.0000$ & $0.5769$ & $0.6783$ & $0.9290$ \\
+EfficientNet-B0 & Fixed $M_1$ / WCE & $0.50$ & $0.9103$ & $0.9974$ & $0.7650$ & $0.8147$ & $0.9768$ \\
+\textbf{EfficientNet-B0} & \textbf{Adaptive-M1 v2 ($\alpha_{\text{out}}=0.25$)} & $\mathbf{0.50}$ & $\mathbf{0.9295}$ & $\mathbf{0.9949}$ & $\mathbf{0.8205}$ & $\mathbf{0.8528}$ & $\mathbf{0.9777}$ \\
+EfficientNet-B0 & Fixed $M_1$ / EMA-MGDA & $0.30$ & $0.8718$ & $1.0000$ & $0.6581$ & $0.7390$ & $0.9791$ \\
+EfficientNet-B0 & Adaptive / EMA-MGDA ($\alpha_{\text{out}}=0.25$) & $0.265$ & $0.8798$ & $0.9974$ & $0.6838$ & $0.7537$ & $0.9760$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Evaluating end-to-end diagnostic perturbation on the validation-top, post-hoc $\alpha_{\text{out}}=0.25$ DenseNet-121 checkpoint ($\theta^*=0.08$, Table~\ref{tab:clinical_impact}, Figure~\ref{fig:clinical_impact}), clean $8{\times}8$ \texttt{LSB-HMAC} embedding induces negligible boundary perturbation under FP32 CPU evaluation: Accuracy ($88.46\% \to 88.30\%$), Sensitivity ($100.0\%$ unchanged, $0$ FNs), Specificity ($69.23\% \to 68.80\%$, $72 \to 73$ FPs), MCC ($0.7645 \to 0.7613$), and ROC-AUC ($0.9816 \to 0.9813$; Table~\ref{tab:multibackbone} reports $0.9807$ AUC under FP16 GPU inference of the identical checkpoint). Bypassing the gate with $48{\times}48$ tampered scans drops sensitivity from $100.0\%$ to $99.74\%$ ($1$ missed pneumonia case, $0.9816 \to 0.9802$ AUC, $0.7633$ MCC), confirming why cryptographic admission must precede screening inference; when the gate is active, deterministic policy enforcement blocks all $624/624$ tampered inputs before classification.
+
+\begin{table}[!t]
+\caption{End-to-End DenseNet-121 Downstream Diagnostic Impact ($n=624$, $\theta^*=0.08$, post-hoc $\alpha_{\text{out}}=0.25$)}
+\label{tab:clinical_impact}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Pipeline Evaluation Stream} & \textbf{Blocked} & \textbf{Acc.} & \textbf{Sens.} & \textbf{Spec.} & \textbf{AUC} & \textbf{MCC} \\
+\midrule
+1. Original Clean & $0/624$ & $0.8846$ & $1.0000$ & $0.6923$ & $0.9816$ & $0.7645$ \\
+2. Watermarked Clean ($8{\times}8$) & $0/624$ & $0.8830$ & $1.0000$ & $0.6880$ & $0.9813$ & $0.7613$ \\
+3. Unblocked Tampered ($48{\times}48$) & $0/624$ & $0.8846$ & $0.9974$ & $0.6966$ & $0.9802$ & $0.7633$ \\
+4. \textbf{Gate-Blocked Tampered} & \textbf{624/624} & \multicolumn{5}{c}{\textit{0 Served --- Policy Enforcement Halt}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig8_clinical_protection_impact}
+\caption{End-to-end diagnostic impact on the validation-top, post-hoc $\alpha_{\text{out}}=0.25$ DenseNet-121 checkpoint ($n=624$, $\theta^*=0.08$): clean watermarked delivery preserves $100.0\%$ sensitivity ($0.7645 \to 0.7613$ MCC), while unblocked $48{\times}48$ tampered scans drop sensitivity from $100.0\%$ to $99.74\%$.}
+\label{fig:clinical_impact}
+\end{figure}
+
+\subsection{Optimization and Calibration Boundary Under Metadata Shift}
+Figure~\ref{fig:multibb_mgda}(b) and Tables~\ref{tab:bayes_opt}--\ref{tab:meta_leakage} isolate why \texttt{MGDA} variants and unconstrained Bayesian hyperparameter tuning underperformed inverse-frequency \texttt{WCE} under cohort shift. In unnormalized Frank--Wolfe \texttt{MGDA} (\texttt{Raw MGDA}), Focal Loss exhibits much smaller gradient norm than WCE ($0.065 \to 0.007$ vs. $0.316 \to 0.054$), collapsing WCE gradient weight $\bar{\alpha}_t$ to $0.049 \to 0.007$ (median $0.000$) and degrading specificity to $43.16\%$ ($0.5617$ MCC). Gradient EMA normalization (\texttt{EMA-MGDA}) mitigates weight starvation ($\bar{\alpha}_t$: $0.366 \to 0.287$ on DenseNet-121; $0.454 \to 0.191$ on ResNet-50; $0.463 \to 0.246$ on EfficientNet-B0 at $\alpha_{\text{out}}=0.25$), yet still trails \texttt{WCE} by $-0.0351$ to $-0.1191$ MCC under $\text{Sensitivity}_{\text{val}} \ge 0.99$ thresholding.
+
+Separately, Bayesian Optuna tuning (Table~\ref{tab:bayes_opt}) elevated validation MCC to $0.9772$ ($0.9993$ AUC) via heavy dilation ($\texttt{dilate\_px}=14$), global convex hulls, and soft external leakage ($\texttt{outside\_alpha}=0.446$), but collapsed held-out test MCC from $0.8451$ (\texttt{Fixed M1}) to $0.5840$ ($45.30\%$ specificity, $1,488$ over-coverage flags). Confirming and extending Vangala \textit{et al.}~\cite{Vangala2026EvalChoices} ($0.992$ train-pool vs. $0.496$ test balanced accuracy), we trained classifiers strictly on four non-pixel image properties: $[\text{width}, \text{height}, \text{aspect\_ratio}, \text{file\_bytes}]$ across our leak-disjoint partition (Table~\ref{tab:meta_leakage}). Pure metadata predicts validation labels at \textbf{$0.9945$ balanced accuracy} ($0.9992$ AUC, \texttt{LogisticRegression}) and $0.9924$ balanced accuracy ($0.9999$ AUC, \texttt{RandomForest}, \texttt{file\_bytes} importance $0.6609$), but collapses to near-chance \textbf{$0.5556$} and \textbf{$0.5205$} balanced accuracy on held-out test scans. While classifiers ingest resized $512{\times}512$ pixel tensors rather than raw file byte counts, this disparity indicates that latent acquisition signatures correlated with file properties may contribute to validation overfitting when morphological masking is relaxed (distinct from \texttt{MGDA}'s gradient-norm imbalance).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig7_multibackbone_and_mgda}
+\caption{(a) Multi-backbone held-out Test MCC comparing unmasked, fixed-mask, adaptive, and \texttt{EMA-MGDA} training. (b) Trajectory of mean WCE gradient weight $\bar{\alpha}_t$ across 10 epochs highlighting raw MGDA weight collapse vs. EMA normalization.}
+\label{fig:multibb_mgda}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Bayesian Optuna Search Collapse: Validation Overfitting ($n=624$ Test)}
+\label{tab:bayes_opt}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Study Configuration} & \textbf{Val MCC} & \textbf{Test Acc.} & \textbf{Sens.} & \textbf{Spec.} & \textbf{Test MCC} & \textbf{$>$60\% Cov.} \\
+\midrule
+Unmasked Baseline (Trial 0) & $0.9848$ & $0.8542$ & $0.9974$ & $0.6154$ & $0.7025$ & --- \\
+Masked Baseline (\texttt{Fixed M1}) & $0.9402$ & $0.9263$ & $0.9897$ & $0.8205$ & $0.8451$ & $35$ \\
+\textbf{Masked Optuna Best (Tr. 20)} & \textbf{0.9772} & \textbf{0.7949} & \textbf{1.0000} & \textbf{0.4530} & \textbf{0.5840} & \textbf{1,488} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!t]
+\caption{Kermany File-Property Leakage Audit Using Only $[\text{Width}, \text{Height}, \text{Aspect Ratio}, \text{File Bytes}]$ (Zero Pixels)}
+\label{tab:meta_leakage}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Metadata Classifier} & \textbf{Split ($N$)} & \textbf{Bal. Acc.} & \textbf{Acc.} & \textbf{Sens.} & \textbf{Spec.} & \textbf{AUC} \\
+\midrule
+LogisticRegression & Train ($3,977$) & $0.9856$ & $0.9894$ & $0.9938$ & $0.9775$ & $0.9994$ \\
+LogisticRegression & Val ($666$) & $0.9945$ & $0.9970$ & $1.0000$ & $0.9890$ & $0.9992$ \\
+LogisticRegression & Test ($624$) & $0.5556$ & $0.6667$ & $1.0000$ & $0.1111$ & $0.5634$ \\
+\midrule
+RandomForest & Train ($3,977$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ \\
+RandomForest & Val ($666$) & $0.9924$ & $0.9940$ & $0.9959$ & $0.9890$ & $0.9999$ \\
+RandomForest & Test ($624$) & $0.5205$ & $0.6378$ & $0.9897$ & $0.0513$ & $0.7390$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Threats to Validity, Limitations, and Future Work}
+\begin{enumerate}
+    \item \emph{Cohort Domain Shift, Metadata Shortcuts, and Test-Internal Duplicates:} All scans originate from one pediatric cohort~\cite{Kermany2018Cell} exhibiting both intra-pool metadata predictability (Table~\ref{tab:meta_leakage}) and persistent \texttt{NORMAL2-} vs. \texttt{IM-} false-positive disparity ($23.03\%$ vs. $5.80\%$ under EfficientNet-B0 and $22.42\%$ vs. $4.35\%$ under ResNet-50 \texttt{Adaptive-M1 v2}). While \texttt{train}/\texttt{val}/\texttt{test} share zero candidate groups, the $624$ legacy test scans retain original test-internal duplicates, and external multi-center cohorts remain unverified.
+    \item \emph{Single-Seed Variance and Clinical Readiness:} Deep learning sweeps used single-seed runs (seed~$42$); multi-seed confidence intervals and prospective multi-center external evaluation are required prior to clinical deployment.
+    \item \emph{Whiteout Mask Drops and Threshold Sensitivity:} Dense whiteout consolidations cause U-Net drops in $0.32\%$ of scans ($17/5,267$: $15$ train, $1$ validation, $1$ test). Under post-hoc selected $25\%$ soft-alpha fallback ($\alpha_{\text{out}}=0.25$), \texttt{EfficientNet-B0} ($0.8528$ MCC, $\theta^*=0.50$) and \texttt{ResNet-50} ($0.8517$ MCC, $\theta^*=0.50$) improve, whereas single-seed validation threshold calibration ($\text{Sensitivity}_{\text{val}} \ge 0.99$) can lock low cutoffs (e.g., $\theta^*=0.08$ on \texttt{DenseNet-121} and $\theta^*=0.07$ in unvalidated per-lung conditioning), amplifying test false positives; multi-seed ensembles and out-of-fold threshold smoothing remain essential.
+    \item \emph{Heuristic Risk Weights and Synthetic Streams:} Fusion weights $\mathbf{w}=(0.25, 0.20, 0.25, 0.30)$, thresholds $(0.25, 0.55, 0.85)$, and degraded/burst evaluation streams represent synthetic policy calibrations rather than telemetry from deployed hospital infrastructure.
+    \item \emph{Lossless Transport Constraint, Key Provisioning, and Whole-Scan Substitution:} Fragile $8{\times}8$ \texttt{LSB-HMAC} requires lossless PNG transport and intentionally rejects JPEG ($\text{QF}\le 95$) or geometric rescaling ($100\%$ invalidation). Production deployment also assumes HSM/KMS key provisioning inside the acquisition enclave and does not defend against gradient-based adversarial perturbations crafted prior to enclave watermarking. Furthermore, while binding \texttt{image\_id} prevents cross-image block splicing, defending against whole-scan substitution by an insider holding valid enclave keys additionally requires binding \texttt{image\_id} to an external DICOM modality worklist or order manifest at the receiver.
+    \item \emph{CPU Verification Bottleneck and Poor-WAN Latency:} Per-block Python HMAC loops account for ${\sim}98\%$ of gate CPU cost ($92.21 \to 1.69\text{ ms}$) and cap threaded throughput near $43.26\text{ scans/s}$ due to the GIL, while $2\text{ Mbps}$ links with $3\%$ loss incur $1.93\text{ s}$ mean delay. C/SIMD HMAC vectorization and multiprocessing worker pools will address these throughput bounds.
+\end{enumerate}
+
+\section{Conclusion}
+This paper presented and empirically evaluated an end-to-end CN--DIP--Optimization framework for authenticated, tamper-localized pediatric chest radiography ingestion. By pairing binary \texttt{SXTV2} framing (near-zero $+0.1389\%$ framing overhead; $-24.996\%$ payload reduction relative to Base64 wrapping), persistent SQLite WAL replay protection, mandatory $100\%$ $8{\times}8$ fragile watermarking cryptographically bound to canonical \texttt{image\_id}, and Hybrid Max-Mean admission control with scale-relative \texttt{Adaptive-M1 v2} conditioning atop \texttt{CXAS} U-Net masks, the pipeline achieves $100.0\%$ detection ($0.0\%$ FAR, $0.0\%$ clean FRR) across $26$ attack and transform configurations covering $24$ vectors including Holliman--Memon block-collage splicing, improves EfficientNet-B0 and ResNet-50 test MCC under post-hoc selected $\alpha_{\text{out}}=0.25$ ($0.8528$ and $0.8517$ MCC, respectively) while validation-top DenseNet-121 drops to $0.7645$ MCC at $\theta^*=0.08$ ($100.0\%$ sensitivity, $69.23\%$ specificity, $0.9807$ ROC-AUC), induces negligible perturbation on clean watermarked DenseNet-121 scans ($-0.0032$ MCC, $-0.0003$ ROC-AUC, $100.0\%$ sensitivity preserved under FP32 CPU evaluation), and blocks $100\%$ of tampered inputs prior to inference. Together with our empirical leakage audit showing intra-pool metadata predictability ($0.9945 \to 0.5556$ balanced accuracy drop) and boundary analyses of \texttt{Optuna}, \texttt{MGDA}, and single-seed calibration sensitivity, these results establish strict engineering controls for reliable offline screening evaluation.
+
+\balance
+\renewcommand{\IEEEbibitemsep}{0pt plus 0.4pt}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

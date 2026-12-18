@@ -1,0 +1,110 @@
+{
+  "features": [
+    "width",
+    "height",
+    "aspect_ratio",
+    "file_bytes"
+  ],
+  "raw_disk_counts": {
+    "train": 5216,
+    "val": 16,
+    "test": 624,
+    "total": 5856
+  },
+  "sanitized_counts": {
+    "train": 3977,
+    "val": 666,
+    "test": 624
+  },
+  "class_balance": {
+    "train": {
+      "0": 1065,
+      "1": 2912
+    },
+    "val": {
+      "0": 181,
+      "1": 485
+    },
+    "test": {
+      "0": 234,
+      "1": 390
+    }
+  },
+  "summary_stats": {
+    "train": {
+      "median_width": 1294.0,
+      "median_height": 896.0,
+      "median_file_bytes": 97303.0
+    },
+    "val": {
+      "median_width": 1280.0,
+      "median_height": 896.0,
+      "median_file_bytes": 103368.5
+    },
+    "test": {
+      "median_width": 1265.0,
+      "median_height": 870.5,
+      "median_file_bytes": 91384.5
+    }
+  },
+  "models": {
+    "LogisticRegression_Balanced": {
+      "train": {
+        "n": 3977,
+        "balanced_accuracy": 0.9856,
+        "accuracy": 0.9894,
+        "sensitivity": 0.9938,
+        "specificity": 0.9775,
+        "roc_auc": 0.9994
+      },
+      "val": {
+        "n": 666,
+        "balanced_accuracy": 0.9945,
+        "accuracy": 0.997,
+        "sensitivity": 1.0,
+        "specificity": 0.989,
+        "roc_auc": 0.9992
+      },
+      "test": {
+        "n": 624,
+        "balanced_accuracy": 0.5556,
+        "accuracy": 0.6667,
+        "sensitivity": 1.0,
+        "specificity": 0.1111,
+        "roc_auc": 0.5634
+      }
+    },
+    "RandomForest_Balanced": {
+      "train": {
+        "n": 3977,
+        "balanced_accuracy": 1.0,
+        "accuracy": 1.0,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "roc_auc": 1.0
+      },
+      "val": {
+        "n": 666,
+        "balanced_accuracy": 0.9924,
+        "accuracy": 0.994,
+        "sensitivity": 0.9959,
+        "specificity": 0.989,
+        "roc_auc": 0.9999
+      },
+      "test": {
+        "n": 624,
+        "balanced_accuracy": 0.5205,
+        "accuracy": 0.6378,
+        "sensitivity": 0.9897,
+        "specificity": 0.0513,
+        "roc_auc": 0.739
+      },
+      "feature_importances": {
+        "width": 0.1062,
+        "height": 0.2145,
+        "aspect_ratio": 0.0184,
+        "file_bytes": 0.6609
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "execution_timestamp": "2026-12-03T00:43:57+05:30",
+  "os": "Windows 11 (AMD64)",
+  "os_version": "10.0.26200",
+  "python_version": "3.14.7",
+  "sqlite_version": "3.50.4",
+  "cpu_processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "cpu_logical_cores": 16,
+  "ram_total_gb": 23.14,
+  "ram_available_gb": 6.25,
+  "sxtv2_prefix_format": "!4sIII",
+  "sxtv2_prefix_bytes": 16,
+  "sxtv2_magic": "SXT2",
+  "repo_root": "D:\\pneumonia_mega_project_HANDOVER\\cn_risk_adaptive_gate"
+}

@@ -1,0 +1,5 @@
+profile,bandwidth_mbps,base_rtt_ms,packet_loss_pct,n_scans,e2e_mean_ms,e2e_median_ms,e2e_p95_ms,tx_mean_ms,gate_proc_mean_ms,throughput_scans_per_sec,throughput_mb_per_sec,cpu_pct,rss_memory_mb,payload_overhead_pct
+LAN,1000.0,1-5,0.0,12,113.41,109.82,138.9,5.93,107.48,4.377,0.886,95.7,378.5,2.9834
+WAN,100.0,27-33,0.1,12,144.68,139.18,172.72,53.69,90.99,4.141,0.838,77.1,378.6,2.9834
+Constrained,10.0,90-110,1.0,12,490.76,471.22,632.51,395.94,94.82,1.69,0.342,32.8,378.7,2.9834
+Poor,2.0,175-225,3.0,12,1933.52,1906.22,2355.46,1845.19,88.33,0.493,0.1,8.4,378.7,2.9834

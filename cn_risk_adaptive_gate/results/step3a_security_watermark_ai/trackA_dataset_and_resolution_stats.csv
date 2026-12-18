@@ -1,0 +1,9 @@
+section,split_or_resolution,n_images,normal_count,pneumonia_count,median_width_px,median_height_px,mean_gate_latency_ms,p95_gate_latency_ms
+Dataset_Split_Summary,train,3977,1065.0,2912.0,1296.0,930.0,,
+Dataset_Split_Summary,val,666,181.0,485.0,1280.0,896.0,,
+Dataset_Split_Summary,test,624,234.0,390.0,1265.0,870.0,,
+Resolution_Latency_Benchmark,256x256,20,,,256.0,256.0,28.584,34.692
+Resolution_Latency_Benchmark,512x512,20,,,512.0,512.0,102.807,142.686
+Resolution_Latency_Benchmark,768x768,20,,,768.0,768.0,207.284,230.141
+Resolution_Latency_Benchmark,1024x1024,20,,,1024.0,1024.0,391.235,468.253
+Resolution_Latency_Benchmark,Native,20,,,,,1245.673,1964.705

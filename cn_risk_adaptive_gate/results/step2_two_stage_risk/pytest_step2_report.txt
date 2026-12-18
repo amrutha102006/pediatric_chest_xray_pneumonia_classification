@@ -1,0 +1,14 @@
+# Test runner: python -m unittest -v (pytest package not installed locally)
+
+test_all_four_modes_run_cleanly_on_identical_inputs (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_all_four_modes_run_cleanly_on_identical_inputs) ... ok
+test_benign_wan_rtt_not_falsely_escalated (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_benign_wan_rtt_not_falsely_escalated) ... ok
+test_clean_lan_active_device_low_risk_inbox (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_clean_lan_active_device_low_risk_inbox) ... ok
+test_crypto_bitflip_bad_signature_and_replay_forced_critical (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_crypto_bitflip_bad_signature_and_replay_forced_critical) ... ok
+test_high_failure_burst_context_routed_to_manual_review (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_high_failure_burst_context_routed_to_manual_review) ... ok
+test_localized_16x16_tamper_caught_with_zero_context_risk (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_localized_16x16_tamper_caught_with_zero_context_risk) ... ok
+test_provisional_device_medium_enhanced_forensics_promoted (test_step2_risk_and_admission.TestStep2RiskAndAdmission.test_provisional_device_medium_enhanced_forensics_promoted) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.646s
+
+OK

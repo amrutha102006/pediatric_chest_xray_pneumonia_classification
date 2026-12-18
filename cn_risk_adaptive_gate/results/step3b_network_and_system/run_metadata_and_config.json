@@ -1,0 +1,16 @@
+{
+  "completed_at": "2026-12-03T02:36:41+05:30",
+  "total_runtime_sec": 88.6,
+  "os": "Windows 11 (AMD64)",
+  "python_version": "3.14.7",
+  "sqlite_version": "3.50.4",
+  "cpu_logical_cores": 16,
+  "peak_concurrency_throughput_senders": 50,
+  "peak_throughput_scans_per_sec": 43.26,
+  "outputs": [
+    "trackE_network_emulation_profiles.csv",
+    "trackF_protocol_overhead_comparison.csv",
+    "trackG_component_ablation_study.csv",
+    "trackJ_concurrency_scalability.csv"
+  ]
+}
